@@ -1,7 +1,7 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
 export function buildWorld(scene){
  const solids=[],targets=[],batches=new Map();
- const cube=new T.BoxGeometry(1,1,1), crown=new T.IcosahedronGeometry(1,1);
+ const cube=new T.BoxGeometry(1,1,1), crown=new T.IcosahedronGeometry(1,0);
  let seed=3417;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const road=0x42474a,walk=0x929087,curb=0xb1a99a,grass=0x68764d,soil=0x68533c,iron=0x4e5755,wood=0x876548;
  function put(geo,x,y,z,w,h,d,c,solid=false){let key=geo.uuid;if(!batches.has(key))batches.set(key,{geo,items:[]});batches.get(key).items.push({x,y,z,w,h,d,c});if(solid)solids.push({x,z,w,d});}
@@ -114,9 +114,9 @@ export function buildWorld(scene){
  }
  // Low-resolution procedural grain gives the geometry an old-game surface.
  const texCanvas=document.createElement('canvas');texCanvas.width=64;texCanvas.height=64;const ctx=texCanvas.getContext('2d');const img=ctx.createImageData(64,64);
- for(let k=0;k<img.data.length;k+=4){let v=185+Math.floor(rnd()*71);img.data[k]=img.data[k+1]=img.data[k+2]=v;img.data[k+3]=255;}ctx.putImageData(img,0,0);
- const tex=new T.CanvasTexture(texCanvas);tex.magFilter=T.NearestFilter;tex.minFilter=T.LinearMipMapLinearFilter;tex.colorSpace=T.SRGBColorSpace;
- const material=new T.MeshLambertMaterial({color:0xffffff,map:tex});const dummy=new T.Object3D();
+ for(let k=0;k<img.data.length;k+=4){let v=145+Math.floor(rnd()*80);img.data[k]=img.data[k+1]=img.data[k+2]=v;img.data[k+3]=255;}ctx.putImageData(img,0,0);
+ const tex=new T.CanvasTexture(texCanvas);tex.magFilter=T.NearestFilter;tex.minFilter=T.NearestMipMapLinearFilter;tex.colorSpace=T.SRGBColorSpace;
+ const material=new T.MeshLambertMaterial({color:0xffffff,map:tex,flatShading:true});const dummy=new T.Object3D();
  for(const {geo,items} of batches.values()){let m=new T.InstancedMesh(geo,material,items.length);items.forEach((v,i)=>{dummy.position.set(v.x,v.y,v.z);dummy.scale.set(v.w,v.h,v.d);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,new T.Color(v.c));});m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;scene.add(m);}
  return {solids,targets,footpaths};
 }
