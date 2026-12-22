@@ -19,8 +19,8 @@ export function buildWorld(scene){
  function bush(x,z){put(crown,x,.48,z,.65,.55,.65,0x587441);solids.push({x,z,w:.8,d:.8});}
  function lamp(x,z){box(x,2,z,.13,4,.13,iron);solids.push({x,z,w:.25,d:.25});box(x+.28,3.95,z,.7,.13,.34,0xccc1a1);}
  function bench(x,z){targets.push({x,z,type:"bench"});box(x,.52,z,1.7,.15,.55,wood,true);box(x,.86,z+.23,1.7,.5,.12,wood);for(const a of [-.6,.6])box(x+a,.25,z,.12,.5,.45,iron);}
- for(const x of [-4,4])for(const z of [-4,4])tree(x,z,.8);
- bench(0,-6.8);bench(0,6.8);lamp(-7,0);lamp(7,0);
+ // The central carriageway must remain clear of street furniture.
+ bench(0,-6.8);bench(0,6.8);lamp(-7,-6.8);lamp(7,6.8);
  function house(x,z,w,d,c){
   box(x,7.3,z,w,14.6,d,c,true);box(x,14.75,z,w+.4,.3,d+.4,0x555954);
   for(let f=0;f<5;f++){let y=1.65+f*2.85;
@@ -62,7 +62,7 @@ export function buildWorld(scene){
   path(x+9,-29,x+9,-35);
   for(let j=0;j<3;j++)garage(x-9+j*3.1,-32);
   if(i===1)play(x+9,-26);else garden(x+9,-26);
-  bin(x-6,-23);bench(x+4,-33);lamp(x-3,-12);
+  bin(x-6,-23);bench(x+4,-33);lamp(x-5.3,-12);
   for(const [a,b] of [[-13,-15],[13,-16],[-13,-39],[13,-39],[3,-37]])tree(x+a,b,.85+rnd()*.25);
  }
  // A second row of houses across the highway, with independent garden paths.
@@ -95,6 +95,18 @@ export function buildWorld(scene){
  }
  solids.push({x:-76,z:0,w:4,d:184},{x:73,z:0,w:2,d:184},
   {x:0,z:-83,w:148,d:3},{x:0,z:83,w:148,d:3});
+ // Road markings, drain covers and street details stay on the pavement.
+ for(let x=-70;x<70;x+=8){
+  for(const z of [-4.25,4.25]){box(x,.09,z,1.1,.035,.28,0x444c4b);for(let k=-2;k<=2;k++)box(x+k*.18,.115,z,.055,.018,.23,0x252e30);}
+ }
+ for(let x=-68;x<68;x+=12){
+  for(const z of [-3.8,3.8])box(x,.085,z,2,.018,.08,0xb7ae91);
+ }
+ // Flat contact patches beneath buildings and trees are cheap on mobile.
+ const patch=new T.CircleGeometry(1,10);const shadowMat=new T.MeshBasicMaterial({color:0x252c22,transparent:true,opacity:.18,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+ const shadowItems=solids.filter(v=>v.w<1&&v.d<1);
+ const shadows=new T.InstancedMesh(patch,shadowMat,shadowItems.length);const sd=new T.Object3D();
+ shadowItems.forEach((v,i)=>{sd.position.set(v.x,.055,v.z);sd.rotation.x=-Math.PI/2;sd.scale.set(.55,.45,1);sd.updateMatrix();shadows.setMatrixAt(i,sd.matrix);});scene.add(shadows);
  // Grass billboards: transparent hand-drawn texture, always face the camera.
  const gc=document.createElement('canvas');gc.width=64;gc.height=64;
  const g=gc.getContext('2d');
@@ -114,7 +126,7 @@ export function buildWorld(scene){
  }
  // Low-resolution procedural grain gives the geometry an old-game surface.
  const texCanvas=document.createElement('canvas');texCanvas.width=64;texCanvas.height=64;const ctx=texCanvas.getContext('2d');const img=ctx.createImageData(64,64);
- for(let k=0;k<img.data.length;k+=4){let v=145+Math.floor(rnd()*80);img.data[k]=img.data[k+1]=img.data[k+2]=v;img.data[k+3]=255;}ctx.putImageData(img,0,0);
+ for(let k=0;k<img.data.length;k+=4){let v=195+Math.floor(rnd()*55);img.data[k]=img.data[k+1]=img.data[k+2]=v;img.data[k+3]=255;}ctx.putImageData(img,0,0);
  const tex=new T.CanvasTexture(texCanvas);tex.magFilter=T.NearestFilter;tex.minFilter=T.NearestMipMapLinearFilter;tex.colorSpace=T.SRGBColorSpace;
  const material=new T.MeshLambertMaterial({color:0xffffff,map:tex,flatShading:true});const dummy=new T.Object3D();
  for(const {geo,items} of batches.values()){let m=new T.InstancedMesh(geo,material,items.length);items.forEach((v,i)=>{dummy.position.set(v.x,v.y,v.z);dummy.scale.set(v.w,v.h,v.d);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,new T.Color(v.c));});m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;scene.add(m);}
