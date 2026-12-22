@@ -8,17 +8,17 @@ export function buildWorld(scene){
  const box=(x,y,z,w,h,d,c,s=false)=>put(cube,x,y,z,w,h,d,c,s);
  const slab=(x,z,w,d,c,y=.035)=>box(x,y,z,w,.06,d,c);
  // The entire world is bounded; streets only occupy the central cross and park ring.
- box(0,-.25,0,132,.4,132,grass);
+ box(0,-.25,0,220,.4,220,grass);
  for(const sign of [-1,1]){
   slab(0,sign*38,8,56,road,0);slab(sign*38,0,56,8,road,0);
   slab(sign*10,0,4,24,road,0);slab(0,sign*10,16,4,road,0);
  }
  // Park in the middle of the junction, surrounded by the carriageway.
  slab(0,0,16,16,walk,.07);slab(0,0,12,12,grass,.12);
- function tree(x,z,scale=1){box(x,1.1*scale,z,.28*scale,2.2*scale,.28*scale,wood);put(crown,x,3*scale,z,1.65*scale,1.8*scale,1.65*scale,0x506b3c);}
- function bush(x,z){put(crown,x,.48,z,.65,.55,.65,0x587441);}
- function lamp(x,z){box(x,2,z,.13,4,.13,iron);box(x+.28,3.95,z,.7,.13,.34,0xccc1a1);}
- function bench(x,z){box(x,.52,z,1.7,.15,.55,wood);box(x,.86,z+.23,1.7,.5,.12,wood);for(const a of [-.6,.6])box(x+a,.25,z,.12,.5,.45,iron);}
+ function tree(x,z,scale=1){box(x,1.1*scale,z,.28*scale,2.2*scale,.28*scale,wood,true);put(crown,x,3*scale,z,1.65*scale,1.8*scale,1.65*scale,0x506b3c);}
+ function bush(x,z){put(crown,x,.48,z,.65,.55,.65,0x587441);solids.push({x,z,w:.8,d:.8});}
+ function lamp(x,z){box(x,2,z,.13,4,.13,iron);solids.push({x,z,w:.25,d:.25});box(x+.28,3.95,z,.7,.13,.34,0xccc1a1);}
+ function bench(x,z){box(x,.52,z,1.7,.15,.55,wood,true);box(x,.86,z+.23,1.7,.5,.12,wood);for(const a of [-.6,.6])box(x+a,.25,z,.12,.5,.45,iron);}
  for(const x of [-4,4])for(const z of [-4,4])tree(x,z,.8);
  bench(0,-6.8);bench(0,6.8);lamp(-7,0);lamp(7,0);
  function house(x,z,w,d,c){
@@ -37,8 +37,8 @@ export function buildWorld(scene){
   for(let a=-w/2+3;a<w/2-1;a+=8){box(x+a,1.05,z+d/2+.08,1.2,2.1,.16,0x514b41);box(x+a,2.25,z+d/2+.4,1.8,.15,.9,0x77786e);}
  }
  function path(x,z,tx,tz){ // orthogonal footpaths inside each block
-  if(Math.abs(tx-x)>.1)slab((x+tx)/2,z,Math.abs(tx-x)+1.4,1.4,walk,.065);
-  if(Math.abs(tz-z)>.1)slab(tx,(z+tz)/2,1.4,Math.abs(tz-z)+1.4,walk,.07);
+  if(Math.abs(tx-x)>.1)slab((x+tx)/2,z,Math.abs(tx-x)+1.4,1.4,0x8c8777,.005);
+  if(Math.abs(tz-z)>.1)slab(tx,(z+tz)/2,1.4,Math.abs(tz-z)+1.4,0x8c8777,.008);
  }
  function garage(x,z){box(x,1.25,z,2.8,2.5,4,0x777a70,true);box(x,2.55,z,3,.18,4.2,0x555a54);box(x,1.15,z+2.03,2.35,2.1,.1,0x505c5b);for(let y=.4;y<2.1;y+=.4)box(x,y,z+2.1,2.3,.035,.04,0x737d76);}
  function shop(x,z,c){box(x,1.6,z,6,3.2,4.5,c,true);box(x,3.3,z,6.5,.25,5,0x555b56);box(x,1.5,z+2.3,4.5,1.6,.1,0x40545b);box(x,2.8,z+2.35,5,.45,.12,0x9b7751);}
@@ -71,11 +71,51 @@ export function buildWorld(scene){
   for(let j=0;j<55;j++){let a=9+rnd()*37,b=21+rnd()*24;if(Math.abs(a-30)>2&&Math.abs(a-18)>5&&Math.abs(b-29)>5&&Math.abs(b-38)>2&&b<40){box(X(a),.12,Z(b),.08,.22,.12,0x77865a);}}
   i++;
  }
- // Boundary fence, not a road.
- box(-65,1,0,.35,2,130,iron,true);box(65,1,0,.35,2,130,iron,true);box(0,1,-65,130,2,.35,iron,true);box(0,1,65,130,2,.35,iron,true);
+ // The northern and southern edges open onto a grassy hillside; river to the east.
+ // Extra residential streets extend the existing district without a perimeter road.
+ for(const sign of [-1,1]){
+  const z=sign*78;
+  slab(0,sign*72,7,26,road,0);
+  for(const x of [-35,35]){
+   slab(x,sign*72,62,5,road,0);
+   house(x,sign*89,26,8,colors[sign>0?1:2]);
+   path(x,sign*74,x,sign*84);
+   for(let j=0;j<3;j++)garage(x-5+j*3.1,sign*79);
+   for(let j=0;j<4;j++)tree(x-12+j*7,sign*83,.8+rnd()*.3);
+   lamp(x+10,sign*75);bench(x-9,sign*76);
+   bin(x+13,sign*75);car(x+9,sign*77,0x777d78);
+  }
+ }
+ // River is a continuous strip with banks, not a road or a fence.
+ slab(91,0,18,190,0x526d73,.02);
+ for(let z=-92;z<94;z+=3){
+  box(81,.12,z,1.6,.25,3,0x797d60);
+  box(91,.07,z,3+rnd()*5,.025,.13,0x71898a);
+  if(rnd()>.45)tree(77,z,.8+rnd()*.35);
+ }
+ // Large rolling green hills on the west, visually hiding the map edge.
+ for(let z=-100;z<=100;z+=12){
+  put(crown,-99,1,z,15,7+rnd()*5,15,0x64774b);
+  if(rnd()>.3)tree(-85,z,1.1);
+ }
+ // Low hills beyond the northern and southern houses.
+ for(let x=-90;x<=80;x+=15){for(const sign of [-1,1])
+  put(crown,x,0,sign*106,15,5+rnd()*5,10,0x6a7c50);
+ }
+ // Invisible collision limits behind the natural banks and hills.
+ solids.push({x:-91,z:0,w:4,d:220},{x:81,z:0,w:2,d:220},
+  {x:0,z:-99,w:184,d:3},{x:0,z:99,w:184,d:3});
+ // Ground cover: short, sparse grass blades, away from asphalt and buildings.
+ for(let i=0;i<1800;i++){
+  const x=(rnd()-.5)*156,z=(rnd()-.5)*190;
+  if(Math.abs(x)<8||Math.abs(z)<8||Math.abs(z)>69&&Math.abs(z)<76)continue;
+  if(solids.some(s=>Math.abs(x-s.x)<s.w/2+.2&&Math.abs(z-s.z)<s.d/2+.2))continue;
+  if(Math.abs(x)<65&&Math.abs(z)<65&& (Math.abs(Math.abs(x)-30)<1.1||Math.abs(Math.abs(z)-29)<1.1))continue;
+  box(x,.09,z,.045,.18+rnd()*.16,.07, rnd()>.5?0x71814f:0x82905c);
+ }
  // Low-resolution procedural grain gives the geometry an old-game surface.
  const texCanvas=document.createElement('canvas');texCanvas.width=64;texCanvas.height=64;const ctx=texCanvas.getContext('2d');const img=ctx.createImageData(64,64);
- for(let k=0;k<img.data.length;k+=4){let v=218+Math.floor(rnd()*38);img.data[k]=img.data[k+1]=img.data[k+2]=v;img.data[k+3]=255;}ctx.putImageData(img,0,0);
+ for(let k=0;k<img.data.length;k+=4){let v=185+Math.floor(rnd()*71);img.data[k]=img.data[k+1]=img.data[k+2]=v;img.data[k+3]=255;}ctx.putImageData(img,0,0);
  const tex=new T.CanvasTexture(texCanvas);tex.magFilter=T.NearestFilter;tex.minFilter=T.LinearMipMapLinearFilter;tex.colorSpace=T.SRGBColorSpace;
  const material=new T.MeshLambertMaterial({color:0xffffff,map:tex});const dummy=new T.Object3D();
  for(const {geo,items} of batches.values()){let m=new T.InstancedMesh(geo,material,items.length);items.forEach((v,i)=>{dummy.position.set(v.x,v.y,v.z);dummy.scale.set(v.w,v.h,v.d);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,new T.Color(v.c));});m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;scene.add(m);}
