@@ -18,7 +18,7 @@ export function buildWorld(scene){
  function tree(x,z,scale=1){box(x,1.1*scale,z,.28*scale,2.2*scale,.28*scale,wood,true);put(crown,x,3*scale,z,1.65*scale,1.8*scale,1.65*scale,0x506b3c);}
  function bush(x,z){put(crown,x,.48,z,.65,.55,.65,0x587441);solids.push({x,z,w:.8,d:.8});}
  function lamp(x,z){box(x,2,z,.13,4,.13,iron);solids.push({x,z,w:.25,d:.25});box(x+.28,3.95,z,.7,.13,.34,0xccc1a1);}
- function bench(x,z){box(x,.52,z,1.7,.15,.55,wood,true);box(x,.86,z+.23,1.7,.5,.12,wood);for(const a of [-.6,.6])box(x+a,.25,z,.12,.5,.45,iron);}
+ function bench(x,z){targets.push({x,z,type:"bench"});box(x,.52,z,1.7,.15,.55,wood,true);box(x,.86,z+.23,1.7,.5,.12,wood);for(const a of [-.6,.6])box(x+a,.25,z,.12,.5,.45,iron);}
  for(const x of [-4,4])for(const z of [-4,4])tree(x,z,.8);
  bench(0,-6.8);bench(0,6.8);lamp(-7,0);lamp(7,0);
  function house(x,z,w,d,c){
