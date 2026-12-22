@@ -1,5 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {buildWorld} from './world.js?v=052';
+import {buildWorld} from './world.js?v=053';
 const canvas=document.querySelector('#scene'), joy=document.querySelector('#joy'), knob=joy.querySelector('i'), action=document.querySelector('#action'), hint=document.querySelector('#hint');
 const scene=new T.Scene();scene.background=new T.Color(0xa6c6d9);scene.fog=new T.Fog(0xa6c6d9,65,145);
 const camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.08,220);camera.rotation.order='YXZ';
@@ -33,5 +33,39 @@ if(blocked(x,z)){
   if(!found)hint.textContent='Ошибка: нет свободной точки появления';
 }
 
-let current=null;action.addEventListener('click',()=>{if(current){hint.textContent='Контейнер осмотрен. Механика появится позже.';setTimeout(()=>hint.textContent='Левая половина: движение · правая: обзор',2500)}});
-let last=performance.now(),diag=0;function frame(now){let dt=Math.min((now-last)/1000,.1);last=now;let a=moveX+(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),b=moveY+(keys.has('KeyS')?1:0)-(keys.has('KeyW')?1:0);let n=Math.max(1,Math.hypot(a,b));a/=n;b/=n;let dx=(Math.cos(yaw)*a+Math.sin(yaw)*b)*3.5*dt,dz=(-Math.sin(yaw)*a+Math.cos(yaw)*b)*3.5*dt;if(!blocked(x+dx,z))x+=dx;if(!blocked(x,z+dz))z+=dz;camera.position.set(x,1.65,z);camera.rotation.set(pitch,yaw,0,'YXZ');current=null;let best=2.7;for(const t of targets){let vx=t.x-x,vz=t.z-z,d=Math.hypot(vx,vz);if(d<best&&(-Math.sin(yaw)*vx-Math.cos(yaw)*vz)/Math.max(d,.01)>.75){current=t;best=d}}action.hidden=!current;action.textContent='Обыскать';if(now-diag>300){diag=now;hint.textContent=`v0.5.2 · X ${x.toFixed(1)} Z ${z.toFixed(1)} · джойстик ${Math.hypot(moveX,moveY).toFixed(1)} · ${blocked(x,z)?'внутри объекта':'свободно'}`;}renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
+// Player state. All durations use monotonic time, in milliseconds.
+const $=id=>document.getElementById(id);
+let hp=100,stamina=100,food=0,copper=0,money=0,lastExertion=-Infinity,lastMeal=-Infinity,sprinting=false,current=null,noticeUntil=0,kickUntil=0;
+function notify(msg){$('notice').textContent=msg;noticeUntil=performance.now()+2400;}
+function updateHUD(now){
+ $('hpbar').style.width=hp+'%';$('hptext').textContent=Math.round(hp)+'/100';
+ $('stbar').style.width=stamina+'%';$('sttext').textContent=Math.round(stamina)+'/100';
+ $('inventory').textContent=`Еда: ${food} · Медь: ${copper} г · ₽${money.toFixed(2)}`;
+ const cd=Math.max(0,Math.ceil((20000-(now-lastMeal))/1000));
+ $('food').textContent=cd?`Еда ${cd}с`:'Еда';$('food').disabled=food<1||cd>0||hp>=100;
+ $('kick').disabled=stamina<20;$('sprint').disabled=stamina<=0;
+ if(now>noticeUntil)$('notice').textContent='';
+}
+function kick(){const now=performance.now();if(stamina<20||now<kickUntil)return;stamina-=20;lastExertion=now;kickUntil=now+450;notify('Пинок');}
+function eat(){const now=performance.now();if(food<1||hp>=100||now-lastMeal<20000)return;food--;hp=Math.min(100,hp+20);lastMeal=now;notify('Еда: +20 здоровья');}
+$('testdamage').addEventListener('click',()=>{hp=Math.max(0,hp-20);notify('Тест: −20 HP');});
+$('kick').addEventListener('click',kick);$('food').addEventListener('click',eat);
+const sprint=$('sprint');sprint.addEventListener('pointerdown',e=>{e.preventDefault();sprinting=true;sprint.setPointerCapture(e.pointerId)});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])sprint.addEventListener(ev,()=>sprinting=false);
+addEventListener('blur',()=>sprinting=false);
+addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyF')kick();if(e.code==='KeyH')eat();if(e.code==='KeyE'&&!action.hidden)action.click()});
+action.addEventListener('click',()=>{
+ if(!current)return;
+ if(current.type==='buyer'){
+  if(!copper){notify('Нет меди для продажи');return;}
+  const earned=copper*0.5;money+=earned;copper=0;notify(`Медь продана: +${earned.toFixed(2)} ₽`);return;
+ }
+ if(current.searched){notify('Уже обыскано');return;}
+ current.searched=true;let found=[];
+ if(Math.random()<.30){food++;found.push('еда');}
+ if(Math.random()<.20){const grams=100+Math.floor(Math.random()*301);copper+=grams;found.push(`медь ${grams} г`);}
+ notify(found.length?'Найдено: '+found.join(', '):'Пусто');
+});
+let last=performance.now(),diag=0;function frame(now){let dt=Math.min((now-last)/1000,.1);last=now;let a=moveX+(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),b=moveY+(keys.has('KeyS')?1:0)-(keys.has('KeyW')?1:0);let n=Math.max(1,Math.hypot(a,b));a/=n;b/=n;let moving=Math.hypot(a,b)>.05,run=moving&&(sprinting||keys.has('ShiftLeft')||keys.has('ShiftRight'))&&stamina>0;
+if(run){stamina=Math.max(0,stamina-18*dt);lastExertion=now;}else if(now-lastExertion>=3000){stamina=Math.min(100,stamina+15*dt);}
+let speed=run?5.8:3.5;let dx=(Math.cos(yaw)*a+Math.sin(yaw)*b)*speed*dt,dz=(-Math.sin(yaw)*a+Math.cos(yaw)*b)*speed*dt;if(!blocked(x+dx,z))x+=dx;if(!blocked(x,z+dz))z+=dz;camera.position.set(x,1.65,z);camera.rotation.set(pitch,yaw,0,'YXZ');current=null;let best=2.7;for(const t of targets){let vx=t.x-x,vz=t.z-z,d=Math.hypot(vx,vz);if(d<best&&(-Math.sin(yaw)*vx-Math.cos(yaw)*vz)/Math.max(d,.01)>.75){current=t;best=d}}action.hidden=!current;action.textContent=current?.type==='buyer'?'Продать медь':current?.searched?'Проверить':'Обыскать';updateHUD(now);if(now-diag>300){diag=now;hint.textContent=`v0.5.3 · X ${x.toFixed(1)} Z ${z.toFixed(1)} · джойстик ${Math.hypot(moveX,moveY).toFixed(1)} · ${blocked(x,z)?'внутри объекта':'свободно'}`;}renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);

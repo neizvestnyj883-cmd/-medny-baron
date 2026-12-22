@@ -44,7 +44,7 @@ export function buildWorld(scene){
  function shop(x,z,c){box(x,1.6,z,6,3.2,4.5,c,true);box(x,3.3,z,6.5,.25,5,0x555b56);box(x,1.5,z+2.3,4.5,1.6,.1,0x40545b);box(x,2.8,z+2.35,5,.45,.12,0x9b7751);}
  function play(x,z){slab(x,z,8,7,0xa18b69,.08);for(const a of [-1.8,1.8])box(x+a,1.05,z,.14,2.1,.14,wood);box(x,2.1,z,3.8,.16,.16,wood);for(const a of [-.7,.7]){box(x+a,1.25,z,.05,1.5,.05,iron);box(x+a,.5,z,.6,.12,.4,0x607e88);}box(x+2,.25,z+2,1.8,.5,1.8,wood);}
  function garden(x,z){slab(x,z,7,6,soil,.08);for(let a=-2;a<=2;a+=2){box(x+a,.14,z,1.2,.15,4,0x574632);for(let b=-1.5;b<=1.5;b+=1.5)bush(x+a,z+b);} }
- function bin(x,z){box(x,.6,z,1.6,1.2,.9,0x405e4e,true);box(x,1.24,z,1.7,.12,1,0x30483b);targets.push({x,z});}
+ function bin(x,z){box(x,.6,z,1.6,1.2,.9,0x405e4e,true);box(x,1.24,z,1.7,.12,1,0x30483b);targets.push({x,z,type:"bin",searched:false});}
  function car(x,z,c){box(x,.48,z,1.7,.65,3.7,c,true);box(x,1.02,z-.15,1.45,.65,1.9,c);box(x,1.12,z+.82,1.3,.42,.08,0x394c54);box(x,1.12,z-1.12,1.3,.42,.08,0x394c54);for(const a of [-.85,.85])for(const b of [-1.15,1.15])box(x+a,.3,z+b,.18,.5,.6,0x292d2c);}
 
  // Three straight driveways, each serving one courtyard north of the highway.
@@ -71,6 +71,8 @@ export function buildWorld(scene){
   garden(x+10,23);bench(x-3,24);bin(x-4,9);
   for(const [a,b] of [[-13,15],[13,13],[-12,30],[13,34]])tree(x+a,b,.85+rnd()*.25);
  }
+ // Scrap buyer near the first courtyard, with a separate interaction point.
+ shop(-31,-13,0x897b64);targets.push({x:-31,z:-10.4,type:"buyer"});
  // The river is a broad visible water surface with banks at the eastern edge.
  slab(82,0,16,184,0x426e78,.03);
  slab(73,0,2,184,0x85805b,.07);
