@@ -6,7 +6,7 @@ export function buildWorld(scene){
  const road=0x42474a,walk=0x929087,curb=0xb1a99a,grass=0x68764d,soil=0x68533c,iron=0x4e5755,wood=0x876548;
  function put(geo,x,y,z,w,h,d,c,solid=false){let key=geo.uuid;if(!batches.has(key))batches.set(key,{geo,items:[]});batches.get(key).items.push({x,y,z,w,h,d,c});if(solid)solids.push({x,z,w,d});}
  const box=(x,y,z,w,h,d,c,s=false)=>put(cube,x,y,z,w,h,d,c,s);
- const paved=[]; const slab=(x,z,w,d,c,y=.035)=>{box(x,y,z,w,.06,d,c);paved.push({x,z,w,d});};
+ const footpaths=[]; const paved=[]; const slab=(x,z,w,d,c,y=.035)=>{box(x,y,z,w,.06,d,c);paved.push({x,z,w,d});};
  // Flat terrain and one straight highway along the southern edge.
  box(0,-.25,0,190,.4,190,grass);
  slab(0,0,146,9,road,0);
@@ -37,6 +37,8 @@ export function buildWorld(scene){
   for(let a=-w/2+3;a<w/2-1;a+=8){box(x+a,1.05,z+d/2+.08,1.2,2.1,.16,0x514b41);box(x+a,2.25,z+d/2+.4,1.8,.15,.9,0x77786e);}
  }
  function path(x,z,tx,tz){ // orthogonal footpaths inside each block
+  if(Math.abs(tx-x)>.1)footpaths.push({x,z,tx,tz:z});
+  if(Math.abs(tz-z)>.1)footpaths.push({x:tx,z,tx,tz});
   if(Math.abs(tx-x)>.1)slab((x+tx)/2,z,Math.abs(tx-x)+1.4,1.4,0x8c8777,.005);
   if(Math.abs(tz-z)>.1)slab(tx,(z+tz)/2,1.4,Math.abs(tz-z)+1.4,0x8c8777,.008);
  }
@@ -116,5 +118,5 @@ export function buildWorld(scene){
  const tex=new T.CanvasTexture(texCanvas);tex.magFilter=T.NearestFilter;tex.minFilter=T.LinearMipMapLinearFilter;tex.colorSpace=T.SRGBColorSpace;
  const material=new T.MeshLambertMaterial({color:0xffffff,map:tex});const dummy=new T.Object3D();
  for(const {geo,items} of batches.values()){let m=new T.InstancedMesh(geo,material,items.length);items.forEach((v,i)=>{dummy.position.set(v.x,v.y,v.z);dummy.scale.set(v.w,v.h,v.d);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,new T.Color(v.c));});m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;scene.add(m);}
- return {solids,targets};
+ return {solids,targets,footpaths};
 }

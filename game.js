@@ -1,11 +1,11 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {buildWorld} from './world.js?v=057';
+import {buildWorld} from './world.js?v=058';
 const canvas=document.querySelector('#scene'), joy=document.querySelector('#joy'), knob=joy.querySelector('i'), action=document.querySelector('#action'), hint=document.querySelector('#hint');
 const scene=new T.Scene();scene.background=new T.Color(0xa6c6d9);scene.fog=new T.Fog(0xa6c6d9,65,145);
 const camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.08,220);camera.rotation.order='YXZ';
 const renderer=new T.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.shadowMap.type=T.PCFSoftShadowMap;
 scene.add(new T.HemisphereLight(0xdcecff,0x77705e,1.7));const sun=new T.DirectionalLight(0xffe6bc,2.1);sun.position.set(-25,45,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:120});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0005;scene.add(sun);
-const {solids,targets}=buildWorld(scene);let x=15,z=8,yaw=0,pitch=0,moveX=0,moveY=0,joyId=null,lookId=null,ox=0,oy=0,lx=0,ly=0;const keys=new Set();
+const {solids,targets,footpaths}=buildWorld(scene);let x=15,z=8,yaw=0,pitch=0,moveX=0,moveY=0,joyId=null,lookId=null,ox=0,oy=0,lx=0,ly=0;const keys=new Set();
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 function stick(cx,cy){let dx=cx-ox,dy=cy-oy,n=Math.hypot(dx,dy),k=n>40?40/n:1;moveX=dx*k/40;moveY=dy*k/40;knob.style.transform=`translate(calc(-50% + ${dx*k}px),calc(-50% + ${dy*k}px))`}
 // A fixed movement pad and a separate look area. Capture each pointer independently.
@@ -60,9 +60,15 @@ function useItem(k){const now=performance.now();if(!bag[k]||now-lastMeal<20000||
 function updateHUD(now){$('hpbar').style.width=hp+'%';$('hptext').textContent=Math.round(hp)+'/100';$('stbar').style.width=stamina+'%';$('sttext').textContent=Math.round(stamina)+'/'+(now<poisonUntil?40:100);$('inventory').textContent=`Медь: ${copper} г · ₽${money.toFixed(2)}${boots?' · Берцы':''}${energyUntil>now?' · ⚡'+Math.ceil((energyUntil-now)/1000)+'с':''}${beerUntil>now?' · 🍺'+Math.ceil((beerUntil-now)/1000)+'с':''}`;
  if(now>noticeUntil)$('notice').textContent='';}
 function kick(){const now=performance.now();if((stamina<20&&now>=energyUntil)||now<kickUntil||hp<=0)return;if(now>=energyUntil)stamina-=20;lastExertion=now;kickUntil=now+450;
- let victim=null,dist=2.3;for(const n of npcs){if(n.state!=='hostile')continue;const vx=n.x-x,vz=n.z-z,d=Math.hypot(vx,vz);if(d<dist&&(-Math.sin(yaw)*vx-Math.cos(yaw)*vz)/Math.max(d,.01)>.45){victim=n;dist=d;}}
- if(!victim){notify('Пинок');return;}victim.hp=Math.max(0,victim.hp-(boots?30:20));
- if(victim.hp===0){victim.state='dead';victim.mesh.visible=false;let loot=[];if(victim.kind==='dog'){let k=Math.random()<.5?'shawarma':'expired';addItem(k);loot.push(items[k].name);}else{if(Math.random()<.6){const g=300+Math.floor(Math.random()*201);copper+=g;loot.push(`медь ${g} г`);}if(Math.random()<.15){addItem('beer');loot.push('пиво');}}notify('Победа! '+(loot.join(', ')||'пусто'));}else notify(`Попадание: ${victim.hp} HP`);
+ let victim=null,dist=2.3;for(const n of npcs){if(n.state==='dead')continue;const vx=n.x-x,vz=n.z-z,d=Math.hypot(vx,vz);if(d<dist&&(-Math.sin(yaw)*vx-Math.cos(yaw)*vz)/Math.max(d,.01)>.45){victim=n;dist=d;}}
+ if(!victim){notify('Пинок');return;}
+ if(victim.state!=='hostile'){victim.state='hostile';victim.attackAt=now+800;}
+ victim.hp=Math.max(0,victim.hp-(boots?30:20));
+ if(victim.hp===0){victim.state='dead';victim.mesh.visible=false;let loot=[];
+ if(victim.kind==='dog'){let k=Math.random()<.5?'shawarma':'expired';addItem(k);loot.push(items[k].name);}
+ else if(victim.kind==='street'||victim.kind==='bench'){let amount=100+Math.floor(Math.random()*401);money+=amount;loot.push(`${amount} ₽`);for(const [k,prob] of [['energy',.1],['beer',victim.kind==='bench'?.15:0]])if(Math.random()<prob){addItem(k);loot.push(items[k].name);}}
+ else {if(Math.random()<.6){const grams=300+Math.floor(Math.random()*201);copper+=grams;loot.push(`медь ${grams} г`);}if(Math.random()<.15){addItem('beer');loot.push('пиво');}}
+ notify('Победа! '+(loot.join(', ')||'пусто'));}else notify(`Попадание: ${victim.hp} HP`);
 }
 const sprint=$('sprint');sprint.addEventListener('pointerdown',e=>{e.preventDefault();sprinting=true;sprint.setPointerCapture(e.pointerId)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])sprint.addEventListener(ev,()=>sprinting=false);addEventListener('blur',()=>sprinting=false);
 function interact(){if(hp<=0)return;if(!current){kick();return;}const now=performance.now();
@@ -102,24 +108,57 @@ function makeNPC(t,kind){
  const part=(w,h,d,px,py,pz)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),mat);m.position.set(px,py,pz);mesh.add(m);};
  if(kind==='dog'){part(.45,.4,.85,0,.52,0);part(.4,.4,.4,0,.75,-.43);for(const a of [-.15,.15])for(const b of [-.28,.28])part(.12,.35,.12,a,.2,b);}
  else {part(.52,.75,.32,0,1.05,0);part(.32,.32,.32,0,1.59,0);for(const a of [-.15,.15])part(.19,.7,.25,a,.35,0);for(const a of [-.34,.34])part(.16,.65,.23,a,1.03,0);}
- const n={kind,mesh,x:t.x+1.7,z:t.z+1.2,hp:kind==='dog'?40:80,state:'idle',inside:false,attackAt:0,refusal:.2,prices:{shawarma:600+Math.floor(Math.random()*201)-100,beer:400+Math.floor(Math.random()*201)-100,expired:200+Math.floor(Math.random()*201)-100}};mesh.position.set(n.x,0,n.z);scene.add(mesh);npcs.push(n);
+ const n={kind,mesh,x:t.x+(t.exact?0:1.7),z:t.z+(t.exact?0:1.2),hp:kind==='dog'?40:(kind==='street'||kind==='bench'?100:80),state:(kind==='street'||kind==='bench')?'civilian':'idle',inside:false,attackAt:0,refusal:.2,prices:{shawarma:600+Math.floor(Math.random()*201)-100,beer:400+Math.floor(Math.random()*201)-100,expired:200+Math.floor(Math.random()*201)-100}};mesh.position.set(n.x,0,n.z);scene.add(mesh);npcs.push(n);return n;
 }
 targets.filter(t=>t.type==='bin').forEach(t=>{
  if(Math.random()>=.8)return;
  if(Math.random()<.3){makeNPC(t,'dog');makeNPC({...t,x:t.x-3.4},'person');}
  else makeNPC(t,Math.random()<.5?'dog':'person');
 });
+// Civilian routes follow actual footpath segments, not the road.
+for(const segment of footpaths){
+ if(Math.random()>.65)continue;
+ const f=.15+Math.random()*.7;
+ const n=makeNPC({x:segment.x+(segment.tx-segment.x)*f,z:segment.z+(segment.tz-segment.z)*f,exact:true},'street');
+ n.route=segment;n.forward=Math.random()<.5;n.waitUntil=0;
+}
+for(const t of targets.filter(t=>t.type==='bench'))if(Math.random()<.5){
+ const n=makeNPC({x:t.x,z:t.z-.5,exact:true},'bench');n.mesh.scale.y=.7;
+}
+// Bin residents walk around the bin via waypoints, with pauses between trips.
+for(const n of npcs.filter(n=>n.kind==='dog'||n.kind==='person')){
+ const t=targets.filter(t=>t.type==='bin').reduce((best,t)=>!best||Math.hypot(t.x-n.x,t.z-n.z)<Math.hypot(best.x-n.x,best.z-n.z)?t:best,null);
+ if(t){n.bin=t;n.binSide=n.x>=t.x?1:-1;n.binNext=performance.now()+4000+Math.random()*8000;n.binWay=[];}
+}
+function moveNPC(n,tx,tz,speed,dt){
+ const dx=tx-n.x,dz=tz-n.z,d=Math.hypot(dx,dz);if(d<.08)return true;
+ const step=Math.min(d,speed*dt),nx=n.x+dx/d*step,nz=n.z+dz/d*step;
+ if(!blocked(nx,n.z))n.x=nx;if(!blocked(n.x,nz))n.z=nz;
+ n.mesh.rotation.y=Math.atan2(-dx,-dz);return d<=step+.08;
+}
 function updateNPC(now,dt){
- for(const n of npcs){if(n.state==='dead')continue;let d=Math.hypot(x-n.x,z-n.z);
+ for(const n of npcs){if(n.state==='dead')continue;
+ if(n.state==='civilian'&&n.route){
+  if(now>=n.waitUntil){const r=n.route;const tx=n.forward?r.tx:r.x,tz=n.forward?r.tz:r.z;
+   if(moveNPC(n,tx,tz,1.15,dt)){n.forward=!n.forward;n.waitUntil=now+500+Math.random()*1200;}}
+ }
+ if(n.bin&&n.state!=='hostile'){
+  const t=n.bin;
+  if(!n.binWay.length&&now>=n.binNext){
+   const s=n.binSide;n.binWay=[{x:t.x+s*1.35,z:t.z+1.1},{x:t.x+s*1.35,z:t.z-1.1},{x:t.x-s*1.35,z:t.z-1.1},{x:t.x-s*1.35,z:t.z+1.1}];n.binSide=-s;n.binNext=now+8000+Math.random()*10000;
+  }
+  if(n.binWay.length&&moveNPC(n,n.binWay[0].x,n.binWay[0].z,.8,dt))n.binWay.shift();
+ }
+ let d=Math.hypot(x-n.x,z-n.z);
  if(n.state==='idle'&&d<5&&!n.inside){n.inside=true;if(Math.random()<.5){n.state='hostile';notify(n.kind==='dog'?'Собака нападает!':'Бомж нападает!');}else if(n.kind==='person'){n.state='peaceful';notify('Можно торговать');}}
  if(d>6)n.inside=false;
  if(n.state==='hostile'&&hp>0){if(d>1.15){let step=Math.min(d-1.15,dt*1.6);let nx=n.x+(x-n.x)/d*step,nz=n.z+(z-n.z)/d*step;if(!blocked(nx,n.z))n.x=nx;if(!blocked(n.x,nz))n.z=nz;}
  else if(now>=n.attackAt){hp=Math.max(0,hp-(n.kind==='dog'?20:10)*(now<beerUntil?.5:1));n.attackAt=now+1500;notify(hp?'Получен урон':'Персонаж повержен. Обнови страницу для перезапуска.');}
- n.mesh.position.set(n.x,0,n.z);n.mesh.rotation.y=Math.atan2(n.x-x,n.z-z);
+ n.mesh.position.set(n.x,0,n.z);if(n.state==='hostile')n.mesh.rotation.y=Math.atan2(n.x-x,n.z-z);
  }
  }
 }
 let last=performance.now(),diag=0;function frame(now){let dt=Math.min((now-last)/1000,.1);last=now;let a=moveX+(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),b=moveY+(keys.has('KeyS')?1:0)-(keys.has('KeyW')?1:0);let n=Math.max(1,Math.hypot(a,b));a/=n;b/=n;let moving=Math.hypot(a,b)>.05,run=moving&&(sprinting||keys.has('ShiftLeft')||keys.has('ShiftRight'))&&(stamina>0||now<energyUntil);
 const staminaMax=now<poisonUntil?40:100;stamina=Math.min(stamina,staminaMax);
 if(run){if(now>=energyUntil)stamina=Math.max(0,stamina-18*dt);lastExertion=now;}else if(now-lastExertion>=3000){stamina=Math.min(staminaMax,stamina+15*dt);}
-let speed=(run?5.8:3.5)*(boots?1.2:1);let dx=(Math.cos(yaw)*a+Math.sin(yaw)*b)*speed*dt,dz=(-Math.sin(yaw)*a+Math.cos(yaw)*b)*speed*dt;if(hp>0){if(!blocked(x+dx,z))x+=dx;if(!blocked(x,z+dz))z+=dz;}updateNPC(now,dt);camera.position.set(x,1.65,z);camera.rotation.set(pitch,yaw,0,'YXZ');current=null;let best=2.7;for(const t of targets){let vx=t.x-x,vz=t.z-z,d=Math.hypot(vx,vz);if(d<best&&(-Math.sin(yaw)*vx-Math.cos(yaw)*vz)/Math.max(d,.01)>.75){current=t;best=d}}const trader=npcs.find(n=>n.kind==='person'&&n.state==='peaceful'&&!n.tradeClosed&&Math.hypot(n.x-x,n.z-z)<2.7&&(-Math.sin(yaw)*(n.x-x)-Math.cos(yaw)*(n.z-z))/Math.max(.01,Math.hypot(n.x-x,n.z-z))>.65);if(trader)current={type:'trader',npc:trader};$('interact').textContent=current?.type==='trader'?'Торг':current?.type==='bench'?'Осмотреть':current?.type==='bin'?'Обыскать':current?.type==='buyer'?'Продать медь':current?.type==='store'?'Магазин':'Пинок';action.hidden=true;action.textContent=current?.type==='buyer'?'Продать медь':current?.type==='store'?(boots?'Берцы куплены':'Купить берцы · 2000 ₽'):current?.nextSearch>now?`Бак: ${Math.ceil((current.nextSearch-now)/1000)} с`:'Обыскать';updateHUD(now);if(now-diag>300){diag=now;hint.textContent=`v0.5.7 · X ${x.toFixed(1)} Z ${z.toFixed(1)} · джойстик ${Math.hypot(moveX,moveY).toFixed(1)} · ${blocked(x,z)?'внутри объекта':'свободно'}`;}renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
+let speed=(run?5.8:3.5)*(boots?1.2:1);let dx=(Math.cos(yaw)*a+Math.sin(yaw)*b)*speed*dt,dz=(-Math.sin(yaw)*a+Math.cos(yaw)*b)*speed*dt;if(hp>0){if(!blocked(x+dx,z))x+=dx;if(!blocked(x,z+dz))z+=dz;}updateNPC(now,dt);camera.position.set(x,1.65,z);camera.rotation.set(pitch,yaw,0,'YXZ');current=null;let best=2.7;for(const t of targets){let vx=t.x-x,vz=t.z-z,d=Math.hypot(vx,vz);if(d<best&&(-Math.sin(yaw)*vx-Math.cos(yaw)*vz)/Math.max(d,.01)>.75){current=t;best=d}}const trader=npcs.find(n=>n.kind==='person'&&n.state==='peaceful'&&!n.tradeClosed&&Math.hypot(n.x-x,n.z-z)<2.7&&(-Math.sin(yaw)*(n.x-x)-Math.cos(yaw)*(n.z-z))/Math.max(.01,Math.hypot(n.x-x,n.z-z))>.65);if(trader)current={type:'trader',npc:trader};$('interact').textContent=current?.type==='trader'?'Торг':current?.type==='bench'?'Осмотреть':current?.type==='bin'?'Обыскать':current?.type==='buyer'?'Продать медь':current?.type==='store'?'Магазин':'Пинок';action.hidden=true;action.textContent=current?.type==='buyer'?'Продать медь':current?.type==='store'?(boots?'Берцы куплены':'Купить берцы · 2000 ₽'):current?.nextSearch>now?`Бак: ${Math.ceil((current.nextSearch-now)/1000)} с`:'Обыскать';updateHUD(now);if(now-diag>300){diag=now;hint.textContent=`v0.5.8 · X ${x.toFixed(1)} Z ${z.toFixed(1)} · джойстик ${Math.hypot(moveX,moveY).toFixed(1)} · ${blocked(x,z)?'внутри объекта':'свободно'}`;}renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
