@@ -1,5 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {buildWorld} from './world.js';
+import {buildWorld} from './world.js?v=051';
 const canvas=document.querySelector('#scene'), joy=document.querySelector('#joy'), knob=joy.querySelector('i'), action=document.querySelector('#action'), hint=document.querySelector('#hint');
 const scene=new T.Scene();scene.background=new T.Color(0xa6c6d9);scene.fog=new T.Fog(0xa6c6d9,65,145);
 const camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.08,220);camera.rotation.order='YXZ';
@@ -8,9 +8,18 @@ scene.add(new T.HemisphereLight(0xdcecff,0x77705e,1.7));const sun=new T.Directio
 const {solids,targets}=buildWorld(scene);let x=-9,z=10,yaw=0,pitch=0,moveX=0,moveY=0,joyId=null,lookId=null,ox=0,oy=0,lx=0,ly=0;const keys=new Set();
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 function stick(cx,cy){let dx=cx-ox,dy=cy-oy,n=Math.hypot(dx,dy),k=n>40?40/n:1;moveX=dx*k/40;moveY=dy*k/40;knob.style.transform=`translate(calc(-50% + ${dx*k}px),calc(-50% + ${dy*k}px))`}
-canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;canvas.setPointerCapture(e.pointerId);if(e.clientX<innerWidth/2&&joyId===null){joyId=e.pointerId;ox=e.clientX;oy=e.clientY;joy.style.left=ox+'px';joy.style.top=oy+'px';joy.hidden=false}else if(e.clientX>=innerWidth/2&&lookId===null){lookId=e.pointerId;lx=e.clientX;ly=e.clientY}});
-canvas.addEventListener('pointermove',e=>{if(e.pointerId===joyId)stick(e.clientX,e.clientY);if(e.pointerId===lookId){yaw-=(e.clientX-lx)*.004;pitch=Math.max(-1.3,Math.min(1.3,pitch-(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY}});
-function release(e){if(e.pointerId===joyId){joyId=null;moveX=moveY=0;joy.hidden=true;knob.style.transform='translate(-50%,-50%)'}if(e.pointerId===lookId)lookId=null}canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
+// A fixed movement pad and a separate look area. Capture each pointer independently.
+const pad=document.querySelector('#pad');
+function resetStick(){joyId=null;moveX=moveY=0;knob.style.transform='translate(-50%,-50%)'}
+function resetLook(){lookId=null}
+function startStick(e){if(joyId!==null)return;e.preventDefault();joyId=e.pointerId;const r=pad.getBoundingClientRect();ox=r.left+r.width/2;oy=r.top+r.height/2;pad.setPointerCapture(e.pointerId);stick(e.clientX,e.clientY)}
+pad.addEventListener('pointerdown',startStick);
+pad.addEventListener('pointermove',e=>{if(e.pointerId===joyId){e.preventDefault();stick(e.clientX,e.clientY)}});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(event,e=>{if(e.pointerId===joyId)resetStick()});
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||lookId!==null)return;e.preventDefault();lookId=e.pointerId;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(e.pointerId===lookId){yaw-=(e.clientX-lx)*.004;pitch=Math.max(-1.3,Math.min(1.3,pitch-(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY}});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{if(e.pointerId===lookId)resetLook()});
+addEventListener('blur',()=>{resetStick();resetLook()});
 // Desktop testing: WASD and drag right mouse button.
 addEventListener('keydown',e=>keys.add(e.code));addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());canvas.addEventListener('contextmenu',e=>e.preventDefault());let mouse=false;canvas.addEventListener('mousedown',e=>{if(e.button===2)mouse=true});addEventListener('mouseup',()=>mouse=false);addEventListener('mousemove',e=>{if(mouse){yaw-=e.movementX*.004;pitch=Math.max(-1.3,Math.min(1.3,pitch-e.movementY*.004))}});
 function blocked(a,b){return solids.some(s=>Math.abs(a-s.x)<s.w/2+.28&&Math.abs(b-s.z)<s.d/2+.28)}
