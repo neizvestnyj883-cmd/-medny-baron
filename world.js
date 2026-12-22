@@ -73,6 +73,8 @@ export function buildWorld(scene){
  }
  // Scrap buyer near the first courtyard, with a separate interaction point.
  shop(-31,-13,0x897b64);targets.push({x:-31,z:-10.4,type:"buyer"});
+ // A separate shop for boots, near the scrap buyer.
+ shop(-19,-13,0x697b89);targets.push({x:-19,z:-10.4,type:'store'});
  // The river is a broad visible water surface with banks at the eastern edge.
  slab(82,0,16,184,0x426e78,.03);
  slab(73,0,2,184,0x85805b,.07);
