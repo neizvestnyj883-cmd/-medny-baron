@@ -9,7 +9,7 @@ export function buildWorld(scene){
  const paved=[]; const slab=(x,z,w,d,c,y=.035)=>{box(x,y,z,w,.06,d,c);paved.push({x,z,w,d});};
  // Flat terrain and one straight highway along the southern edge.
  box(0,-.25,0,190,.4,190,grass);
- slab(0,0,156,9,road,0);
+ slab(0,0,146,9,road,0);
  for(const side of [-1,1]){
   slab(0,side*5.4,156,1.8,walk,.04);
   slab(0,side*4.55,156,.22,curb,.07);
@@ -51,7 +51,7 @@ export function buildWorld(scene){
  const colors=[0xa9a397,0xb2a58e,0x999e94];
  for(let i=0;i<3;i++){
   const x=-48+i*39;
-  slab(x,-13,4,16,road,.02);
+  slab(x,-13,4,16,road,.055);
   slab(x,-21,25,4,road,.02);
   house(x,-42,25,9,colors[i]);
   // Footpaths connect the sidewalk and the courtyard, then branch to objects.
