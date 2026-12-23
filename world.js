@@ -15,7 +15,9 @@ export function buildWorld(scene){
   slab(0,side*4.55,156,.22,curb,.07);
  }
  for(let x=-75;x<76;x+=5)slab(x,0,2,.12,0xc3b995,.075);
- function tree(x,z,scale=1){box(x,1.1*scale,z,.28*scale,2.2*scale,.28*scale,wood,true);put(crown,x,3*scale,z,1.65*scale,1.8*scale,1.65*scale,0x506b3c);}
+ function tree(x,z,scale=1){
+  if(solids.some(s=>Math.abs(x-s.x)<s.w/2+1.1*scale&&Math.abs(z-s.z)<s.d/2+1.1*scale)||paved.some(s=>Math.abs(x-s.x)<s.w/2+.5&&Math.abs(z-s.z)<s.d/2+.5))return;
+  box(x,1.1*scale,z,.28*scale,2.2*scale,.28*scale,wood,true);put(crown,x,3*scale,z,1.65*scale,1.8*scale,1.65*scale,0x506b3c);}
  function bush(x,z){put(crown,x,.48,z,.65,.55,.65,0x587441);}
  function lamp(x,z){box(x,2,z,.13,4,.13,iron);solids.push({x,z,w:.25,d:.25});box(x+.28,3.95,z,.7,.13,.34,0xccc1a1);}
  function bench(x,z){targets.push({x,z,type:"bench"});box(x,.52,z,1.7,.15,.55,wood,true);box(x,.86,z+.23,1.7,.5,.12,wood);for(const a of [-.6,.6])box(x+a,.25,z,.12,.5,.45,iron);}
@@ -60,7 +62,7 @@ export function buildWorld(scene){
   path(x-4,-6,x-4,-36);
   path(x-4,-29,x+9,-29);
   path(x+9,-29,x+9,-35);
-  for(let j=0;j<3;j++)garage(x-9+j*3.1,-32);
+  
   if(i===1)play(x+9,-26);else garden(x+9,-26);
   bin(x-6,-23);if(rnd()<.55){bin(x-8,-23);if(rnd()<.4)bin(x-10,-23);}bench(x+4,-33);lamp(x-5.3,-12);
   for(const [a,b] of [[-13,-15],[13,-16],[-13,-39],[13,-39],[3,-37]])tree(x+a,b,.85+rnd()*.25);
@@ -79,6 +81,39 @@ export function buildWorld(scene){
  shop(8,-13,0x697b89);targets.push({x:8,z:-10.4,type:'store'});
  // Pharmacy in the opposite courtyard, away from the shop and scrap buyer.
  shop(53,22,0x8caaa0);box(53,2.85,24.48,1.5,.42,.12,0x287a58);box(53,2.85,24.55,.42,1.1,.12,0x287a58);targets.push({x:53,z:25,type:"pharmacy"});
+
+ // Second independent road, parallel to the main street.
+ slab(0,58,140,7,road,0);
+ for(const side of [-1,1])slab(0,58+side*4.3,140,1.4,walk,.04);
+ for(let a=-67;a<68;a+=5)slab(a,58,2,.1,0xc3b995,.075);
+ // Private sector: a footpath along the frontage, with separate entrances.
+ slab(-30,65,58,1.5,0x9a8b70,.035);
+ path(-53,65,-53,73);
+ path(-34,65,-34,73);
+ path(-15,65,-15,73);
+ function cottage(a,b,c){
+  box(a,1.65,b,8,3.3,6,c,true);
+  box(a,3.4,b,8.5,.3,6.5,0x6e5140);
+  box(a,1.05,b-3.08,1.2,2.1,.15,wood);
+  for(const dx of [-2.5,2.5])box(a+dx,1.8,b-3.08,1.3,1.2,.15,0x52646b);
+ }
+ cottage(-53,76,0xb6a17f);cottage(-34,76,0xa8967d);cottage(-15,76,0xb5aa91);
+ // One garage cooperative, arranged as a single row with a clear apron.
+ for(let j=0;j<6;j++)garage(13+j*3.2,73);
+ slab(21,68,24,5,road,.04);
+ // Small shopping centre facing the second road.
+ box(48,2.8,72,17,5.6,9,0xb4a58c,true);
+ box(48,5.7,72,17.6,.3,9.5,0x777d76);
+ box(48,2.1,67.43,13,2.8,.12,0x50666d);
+ slab(48,65,19,3,walk,.05);
+ // Spawn shed, with an unobstructed path to the road.
+ box(-62,1.3,72,4,2.6,4,wood,true);
+ box(-62,2.7,72,4.4,.2,4.4,0x615849);
+ path(-62,65,-62,69);
+ // One compact dump, separated from the residential plots.
+ slab(55,-64,21,15,0x807b68,.035);
+ for(let j=0;j<5;j++)bin(48+j*3.2,-65);
+ for(let j=0;j<3;j++)box(49+j*5,-.05,-59,2,.4,2,0x756d58);
  // The river is a broad visible water surface with banks at the eastern edge.
  slab(82,0,16,184,0x426e78,.03);
  slab(73,0,2,184,0x85805b,.07);

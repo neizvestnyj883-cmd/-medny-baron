@@ -1,11 +1,11 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {buildWorld} from './world.js?v=063';
+import {buildWorld} from './world.js?v=068';
 const canvas=document.querySelector('#scene'), joy=document.querySelector('#joy'), knob=joy.querySelector('i'), action=document.querySelector('#action'), hint=document.querySelector('#hint');
 const scene=new T.Scene();scene.background=new T.Color(0xa5b6c0);scene.fog=new T.Fog(0xa5b6c0,55,125);
 const camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.08,220);camera.rotation.order='YXZ';
 const renderer=new T.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.shadowMap.type=T.PCFSoftShadowMap;
 scene.add(new T.HemisphereLight(0xd3dfeb,0x746e5b,1.1));const sun=new T.DirectionalLight(0xffe4bc,1.65);sun.position.set(-25,45,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:120});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0005;scene.add(sun);
-const {solids,targets,footpaths}=buildWorld(scene);let x=15,z=8,yaw=0,pitch=0,moveX=0,moveY=0,joyId=null,lookId=null,ox=0,oy=0,lx=0,ly=0;const keys=new Set();
+const {solids,targets,footpaths}=buildWorld(scene);let x=-59,z=68,yaw=0,pitch=0,moveX=0,moveY=0,joyId=null,lookId=null,ox=0,oy=0,lx=0,ly=0;const keys=new Set();
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
 function stick(cx,cy){let dx=cx-ox,dy=cy-oy,n=Math.hypot(dx,dy),k=n>40?40/n:1;moveX=dx*k/40;moveY=dy*k/40;knob.style.transform=`translate(calc(-50% + ${dx*k}px),calc(-50% + ${dy*k}px))`}
 // A fixed movement pad and a separate look area. Capture each pointer independently.
@@ -119,7 +119,7 @@ $('closetrade').onclick=()=>$('tradepanel').hidden=true;
 // The shop also sells the permanent boots upgrade.
 $('interact').onclick=interact;$('action').hidden=true;$('kick').onclick=kick;
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyF')kick();if(e.code==='KeyE')interact();if(e.code==='KeyI')openBag(false);if(['Digit1','Digit2','Digit3'].includes(e.code)){const k=slots[Number(e.code.slice(-1))-1];if(k)useItem(k);}});
-function spawnSafe(a,b){return Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a)<72&&Math.abs(b)<80&&Math.abs(b)>4.8&&!solids.some(s=>Math.abs(a-s.x)<s.w/2+.5&&Math.abs(b-s.z)<s.d/2+.5);}
+function spawnSafe(a,b){return Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a)<72&&Math.abs(b)<80&&Math.abs(b)>4.8&&Math.abs(b-58)>4.5&&!solids.some(s=>Math.abs(a-s.x)<s.w/2+.5&&Math.abs(b-s.z)<s.d/2+.5);}
 // NPCs are placed beside each bin. Aggression is rolled once per approach.
 const npcs=[];
 function makeNPC(t,kind){
@@ -144,20 +144,20 @@ function makeNPC(t,kind){
  }if(kind==='bench'){n.x=t.x;n.z=t.z;}if(kind==='micro')mesh.scale.setScalar(.68);mesh.position.set(n.x,0,n.z);scene.add(mesh);npcs.push(n);return n;
 }
 targets.filter(t=>t.type==='bin').forEach(t=>{
- if(Math.random()>=.8)return;
+ if(Math.random()>=(t.z< -55?.55:.18))return;
  if(Math.random()<.3){makeNPC(t,'dog');makeNPC({...t,x:t.x-3.4},'person');}
  else makeNPC(t,Math.random()<.5?'dog':'person');
 });
 // Civilian routes follow actual footpath segments, not the road.
 for(const segment of footpaths){
- if(Math.random()>.65)continue;
+ if(Math.random()>(segment.z>60?.08:.22))continue;
  const f=.15+Math.random()*.7;
  const n=makeNPC({x:segment.x+(segment.tx-segment.x)*f,z:segment.z+(segment.tz-segment.z)*f,exact:true},'street');
  if(!n)continue;const a={x:segment.x,z:segment.z},b={x:segment.tx,z:segment.tz};
   if(!spawnSafe(a.x,a.z)||!spawnSafe(b.x,b.z)){scene.remove(n.mesh);npcs.splice(npcs.indexOf(n),1);continue;}
   n.route=segment;n.forward=Math.random()<.5;n.waitUntil=0;
 }
-for(const t of targets.filter(t=>t.type==='bench'))if(Math.random()<.5){
+for(const t of targets.filter(t=>t.type==='bench'))if(Math.random()<.2){
  const n=makeNPC({x:t.x,z:t.z,exact:true},'bench');if(n){n.seated=true;n.seatX=t.x;n.seatZ=t.z;n.mesh.rotation.y=0;}
 }
 // Bin residents walk around the bin via waypoints, with pauses between trips.
@@ -214,14 +214,10 @@ function updateLoot(now){
  // Bound the number of uncollected drops.
  for(let i=pickups.length-1;i>=0;i--)if(pickups[i].taken)pickups.splice(i,1);
 }
-for(let i=0;i<3;i++){const bx=-48+i*39;for(let j=0;j<3;j++){const gx=bx-9+j*3.1,gz=-32;
- for(const item of ['beer','lyrica'])if(Math.random()<.2)pickup(gx,gz+3,item);
- if(Math.random()<.4){const n=makeNPC({x:gx,z:gz+3,exact:true},'garage');if(n){n.state='idle';n.garage=true;n.inside=false;}}
-}}
 // Small pedestrians start separately, then gather near a shared waypoint.
 const microGroups=[];
 const routes=footpaths.filter(r=>spawnSafe(r.x,r.z)&&spawnSafe(r.tx,r.tz)&&Math.hypot(r.tx-r.x,r.tz-r.z)>2);
-for(let i=0;i<3&&routes.length;i++){
+for(let i=0;i<1&&routes.length;i++){
  const group=[], anchor=routes[(i*7)%routes.length];
  const g={members:group,anchor,formed:false};microGroups.push(g);
  for(let j=0;j<2+(i%2);j++){
@@ -291,7 +287,7 @@ loadGame();renderBag();renderStats();
 for(const [id,key] of [['uphealth','hp'],['upstamina','st'],['uppower','power']])$(id).onclick=()=>{if(!points)return;points--;if(key==='hp'){upHP++;hp+=20;}if(key==='st'){upSt++;stamina+=10;}if(key==='power')upPower++;renderStats();saveGame();};
 let lastSave=0,deadShown=false;
 addEventListener('pagehide',saveGame);
-function respawn(){x=15;z=8;if(blocked(x,z)){for(let r=1;r<20;r++){if(!blocked(15+r,8)){x=15+r;break;}}}hp=maxHP();stamina=maxSt();poisonUntil=energyUntil=beerUntil=tripUntil=0;lastExertion=-Infinity;deadShown=false;$('death').hidden=true;saveGame();notify('Ты снова в игре');}
+function respawn(){x=-59;z=68;if(blocked(x,z)){for(let r=1;r<20;r++){if(!blocked(-59+r,68)){x=-59+r;break;}}}hp=maxHP();stamina=maxSt();poisonUntil=energyUntil=beerUntil=tripUntil=0;lastExertion=-Infinity;deadShown=false;$('death').hidden=true;saveGame();notify('Ты снова в игре');}
 $('respawn').onclick=respawn;
 let last=performance.now(),diag=0;function frame(now){let dt=Math.min((now-last)/1000,.1);last=now;let a=moveX+(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),b=moveY+(keys.has('KeyS')?1:0)-(keys.has('KeyW')?1:0);let n=Math.max(1,Math.hypot(a,b));a/=n;b/=n;let moving=Math.hypot(a,b)>.05,run=moving&&(sprinting||keys.has('ShiftLeft')||keys.has('ShiftRight'))&&(stamina>0||now<energyUntil||now<tripUntil);
 const staminaMax=now<poisonUntil?40:maxSt();if(now<tripUntil)stamina=staminaMax;stamina=Math.min(stamina,staminaMax);
