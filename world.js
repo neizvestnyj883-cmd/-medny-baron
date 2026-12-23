@@ -62,7 +62,7 @@ export function buildWorld(scene){
   path(x+9,-29,x+9,-35);
   for(let j=0;j<3;j++)garage(x-9+j*3.1,-32);
   if(i===1)play(x+9,-26);else garden(x+9,-26);
-  bin(x-6,-23);bench(x+4,-33);lamp(x-5.3,-12);
+  bin(x-6,-23);if(rnd()<.55){bin(x-8,-23);if(rnd()<.4)bin(x-10,-23);}bench(x+4,-33);lamp(x-5.3,-12);
   for(const [a,b] of [[-13,-15],[13,-16],[-13,-39],[13,-39],[3,-37]])tree(x+a,b,.85+rnd()*.25);
  }
  // A second row of houses across the highway, with independent garden paths.
@@ -70,13 +70,15 @@ export function buildWorld(scene){
   const x=-48+i*39;
   house(x,37,25,9,colors[(i+1)%3]);
   path(x,6,x,30);path(x,20,x+9,20);
-  garden(x+10,23);bench(x-3,24);bin(x-4,9);
+  garden(x+10,23);bench(x-3,24);bin(x-4,9);if(rnd()<.55){bin(x-6,9);if(rnd()<.4)bin(x-8,9);}
   for(const [a,b] of [[-13,15],[13,13],[-12,30],[13,34]])tree(x+a,b,.85+rnd()*.25);
  }
  // Scrap buyer near the first courtyard, with a separate interaction point.
  shop(-31,-13,0x897b64);targets.push({x:-31,z:-10.4,type:"buyer"});
  // A separate shop for boots, near the scrap buyer.
- shop(-19,-13,0x697b89);targets.push({x:-19,z:-10.4,type:'store'});
+ shop(8,-13,0x697b89);targets.push({x:8,z:-10.4,type:'store'});
+ // Pharmacy in the opposite courtyard, away from the shop and scrap buyer.
+ shop(53,22,0x8caaa0);box(53,2.85,24.48,1.5,.42,.12,0x287a58);box(53,2.85,24.55,.42,1.1,.12,0x287a58);targets.push({x:53,z:25,type:"pharmacy"});
  // The river is a broad visible water surface with banks at the eastern edge.
  slab(82,0,16,184,0x426e78,.03);
  slab(73,0,2,184,0x85805b,.07);
