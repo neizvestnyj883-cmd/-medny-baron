@@ -15,5 +15,23 @@ html,body,#scene,#pad,#hud,#actions,#quick,#cross,#hint,#notice,#bagpanel,#trade
 #hud{transform:scale(.5);transform-origin:top left;width:210px;max-width:none;padding:8px}
 #pad{touch-action:none;overscroll-behavior:contain}
 
-/* v0.6.13: dedicated mobile attack control */
+/* v0.6.14: dedicated mobile attack control */
 #attack{background:#713b32e8!important;border-color:#e4a18c!important}
+
+/* v0.6.14: compact, tappable status bars; all currency and effects live in the inventory. */
+#hud{transform:none;transform-origin:top left;top:12px;left:12px;width:min(190px,46vw);max-width:none;padding:7px 9px;background:#17202bbd;border:1px solid #ffffff55;border-radius:10px;display:flex;flex-direction:column;gap:6px;pointer-events:auto;cursor:pointer;z-index:8;box-shadow:0 2px 8px #0005}
+#hud .meter{display:block;margin:0;font-size:0;line-height:0}
+#hud .meter span,#hud .meter b{display:none!important}
+#hud .track{display:block;height:11px;width:100%;border:1px solid #ffffff55;background:#171c20;border-radius:7px;overflow:hidden}
+#hpbar{background:linear-gradient(90deg,#9f2929,#ed6860)!important}
+#stbar{background:linear-gradient(90deg,#1765a6,#58b8f5)!important}
+#hud:active{filter:brightness(1.2)}
+#bagpanel{width:min(92vw,440px);max-height:86vh;padding:14px;}
+#characterinfo{white-space:pre-wrap;margin:8px 0;padding:10px;border-radius:9px;background:#0d151dcc;color:#e5e9ec;font:13px/1.55 system-ui;}
+#bagpanel #levelinfo{margin:8px 0;padding:8px;border-radius:8px;background:#263743;font-weight:600;}
+#bagpanel>p{margin:8px 0;}
+#bagpanel #shopitems button{min-height:42px;}
+#bagpanel #bagitems button{min-height:48px;}
+#hint{pointer-events:none;}
+
+#inventorystats{white-space:pre-wrap;margin:8px 0;padding:10px;border-radius:9px;background:#0d151dcc;color:#e5e9ec;font:13px/1.55 system-ui;}

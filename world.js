@@ -33,7 +33,16 @@ export function buildWorld(scene){
   }}
  }
  function garage(x,z){box(x,1.25,z,2.8,2.5,4,0x777a70,true);box(x,2.55,z,3,.18,4.2,0x555a54);box(x,1.15,z+2.03,2.35,2.1,.1,0x505c5b);for(let y=.4;y<2.1;y+=.4)box(x,y,z+2.1,2.3,.035,.04,0x737d76);}
- function shop(x,z,w=6,d=4.5,c=0x897b64){box(x,1.6,z,w,3.2,d,c,true);box(x,3.3,z,w+.5,.25,d+.5,0x555b56);box(x,1.5,z+d/2+.06,w*.7,1.6,.1,0x40545b);}
+ function shop(x,z,w=6,d=4.5,c=0x897b64){
+  // Walk-in shop shell: rear and side walls are solid, the front has a real doorway.
+  box(x-w/2+.09,1.6,z,.18,3.2,d,c,true);box(x+w/2-.09,1.6,z,.18,3.2,d,c,true);
+  box(x,1.6,z-d/2,w,3.2,.18,c,true);
+  box(x-w*.34,1.6,z+d/2,w*.32,3.2,.18,c,true);box(x+w*.34,1.6,z+d/2,w*.32,3.2,.18,c,true);
+  box(x,3.3,z,w+.5,.25,d+.5,0x555b56);
+  box(x,1.0,z-d*.18,w*.58,.9,.72,0x806344,true);
+  box(x,1.48,z-d*.18,w*.6,.08,.76,0xb9a17c);
+  box(x-w*.25,1.55,z+d/2-.15,w*.18,1.9,.08,0x40545b);box(x+w*.25,1.55,z+d/2-.15,w*.18,1.9,.08,0x40545b);
+ }
  function bin(x,z,chance=0,scale=1){box(x,.6*scale,z,1.25*scale,1.2*scale,.8*scale,0x405e4e,true);box(x,1.24*scale,z,1.35*scale,.12*scale,.9*scale,0x30483b);targets.push({x,z,type:'bin',searched:false,spawnChance:chance});}
  function car(x,z,c=0x68757b){box(x,.48,z,1.7,.65,3.7,c,true);box(x,1.02,z-.15,1.45,.65,1.9,c);for(const a of [-.85,.85])for(const b of [-1.15,1.15])box(x+a,.3,z+b,.18,.5,.6,0x292d2c);}
  function fence(x,z,w,d){
@@ -88,10 +97,11 @@ export function buildWorld(scene){
   labelCtx.fillStyle='#f3ead7';labelCtx.font='bold 27px sans-serif';labelCtx.textAlign='center';labelCtx.textBaseline='middle';
   labelCtx.fillText(b.type==='pharmacy'?'АПТЕКА':b.type==='beerstore'?'ПИВО · ЭНЕРГЕТИКИ':'ОДЕЖДА · БЕРЦЫ',128,33,246);
   const labelTexture=new T.CanvasTexture(labelCanvas);labelTexture.colorSpace=T.SRGBColorSpace;
-  const label=new T.Sprite(new T.SpriteMaterial({map:labelTexture,transparent:false,depthWrite:false}));
-  label.position.set(b.x,3.45,-50.12);label.scale.set(4.2,1.05,1);scene.add(label);
-  // Interaction points sit just outside each entrance so they remain reachable on mobile.
-  targets.push({x:b.x,z:-49.15,type:b.type});
+  const label=new T.Mesh(new T.PlaneGeometry(4.2,1.05),new T.MeshBasicMaterial({map:labelTexture,side:T.DoubleSide,depthWrite:false}));
+  label.position.set(b.x,3.45,-50.18);scene.add(label);
+  // Counter inside each unit. The interaction point is behind the doorway, not outside the facade.
+  box(b.x,1.0,-56.0,5.4,.95,1.0,0x806344,true);box(b.x,1.5,-56.0,5.55,.12,1.08,0xb9a17c);
+  targets.push({x:b.x,z:-54.1,type:b.type});
  }
  // Parking apron with marked bays and parked cars, kept clear of the entrance.
  slab(-49,-31,47,18,0x777b78,.035);for(let i=0;i<8;i++){const px=-69+i*5.7;box(px,.075,-31, .12,.025,15,0xd1c7a8);if(i%2===1)parkingSpots.push({id:'mall-'+i,x:px+1.4,z:-30,kind:'mall'});if(i%2===0)car(px+1.4,-30,i%4===0?0x8b7770:0x69757a);}
@@ -112,15 +122,16 @@ export function buildWorld(scene){
  for(let row=0;row<2;row++)for(let i=0;i<8;i++)garage(18+i*7.2,-65+row*8);
  slab(44,-48,66,9,road,.035);for(let i=0;i<10;i++)parkingSpots.push({id:'gsk-'+i,x:18+i*5.7,z:-48,kind:'garage'});
  // Petrol station forecourt and canopy, separated from garage doors.
- slab(20,-25,27,19,0x777b78,.035);box(20,4,-25,20,.35,12,0xddd0ad);for(const a of [13,27])box(a,2,-25,.35,4,.35,iron);
+ slab(20,-25,27,16.5,0x777b78,.035);box(20,4,-25,20,.35,12,0xddd0ad);for(const a of [13,27])box(a,2,-25,.35,4,.35,iron);
  shop(20,-32.5,9,4,0x9a9d8b);
- targets.push({x:20,z:-29.8,type:'store'});
- for(const a of [13,18,23]){box(a,.8,-22,1.1,1.6,1.1,0xb4b3a5,true);box(a,1.7,-22,.5,.15,.5,0x536d78);fuelSpots.push({id:'fuel-'+a,x:a,z:-18.5,kind:'fuel'});}
+ targets.push({x:20,z:-32.1,type:'store'});
+ for(const a of [13,18,23]){box(a,.8,-22,1.1,1.6,1.1,0xb4b3a5,true);box(a,1.7,-22,.5,.15,.5,0x536d78);fuelSpots.push({id:'fuel-'+a,x:a,z:-19.2,kind:'fuel'});}
  // Open industrial dump: a few oversized roll-off containers, no perimeter fence.
- slab(62,-20,29,25,0x807b68,.035);
+ slab(62,-27,29,18,0x807b68,.035);
  function skip(x,z,c=0x58645e){box(x,.95,z,7,1.9,3.1,c,true);box(x,1.92,z,7.2,.16,3.3,0x343d39);for(const a of [-2.7,2.7])box(x+a,.65,z+1.58,.18,1.25,.12,0x303a36);}
- skip(52,-27,0x58645e);skip(63,-27,0x6a6555);skip(74,-27,0x4f605b);skip(57,-13,0x68665a);
- for(let i=0;i<4;i++){const px=50+(i%2)*13,pz=-7+Math.floor(i/2)*5;box(px,.55,pz,3.5,1.1,2.4,0x756d58);}
+ skip(52,-27,0x58645e);skip(63,-27,0x6a6555);skip(74,-27,0x4f605b);skip(57,-21.5,0x68665a);
+ // Scrap piles stay inside the dump slab, south of the road and its sidewalks.
+ for(const [px,pz] of [[50,-19.2],[63,-19.2],[72,-19.2]])box(px,.55,pz,3.5,1.1,2.4,0x756d58);
  // Sparse scrub and hill boundary along the northern edge.
  // Northern ridge is part of the map edge, not an obstacle inside the GSK district.
  for(const [a,b] of [[14,-42],[84,-43],[85,-70],[13,-75]])tree(a,b,.9);
@@ -148,7 +159,7 @@ export function buildWorld(scene){
  garden(20,37);garden(45,37);garden(67,38);garden(23.5,66);garden(70,66);
  // Spawn shed and clear footpath from it to the private-sector lane.
  box(35,1.3,71.5,4,2.6,4,wood,true);box(35,2.7,71.5,4.4,.2,4.4,0x615849);path(35,58,35,68,.025);path(35,68,31.5,68,.025);path(31.5,68,31.5,75,.025);path(88,75,88,63,.025);path(88,63,84,63,.025);
- shop(83,58,8,6,0x897b64);targets.push({x:83,z:61.3,type:'buyer'});
+ shop(83,58,8,6,0x897b64);targets.push({x:83,z:58.0,type:'buyer'});
  // A quiet local path, not another road. Low pedestrian density in this district.
  path(9.5,14,88,14,.025);path(9.5,14,9.5,75,.025);path(9.5,75,88,75,.025);path(88,14,88,63,.025);
  for(const [a,b] of [[12,22],[31,17],[57,17],[79,35],[12,51],[57,70],[79,70]])tree(a,b,.9);
@@ -172,8 +183,13 @@ export function buildWorld(scene){
  const gc=document.createElement('canvas');gc.width=64;gc.height=64;const g=gc.getContext('2d');
  for(let j=0;j<28;j++){const bx=12+rnd()*40,by=58+rnd()*5,h=12+rnd()*34,lean=(rnd()-.5)*25;g.fillStyle=['#536b38','#71844b','#829356','#627b40'][j%4];g.beginPath();g.moveTo(bx-2,by);g.quadraticCurveTo(bx+lean,by-h*.7,bx+lean,by-h);g.quadraticCurveTo(bx+2,by-h*.5,bx+2,by);g.fill();}
  const gt=new T.CanvasTexture(gc);gt.colorSpace=T.SRGBColorSpace;const gm=new T.SpriteMaterial({map:gt,transparent:true,alphaTest:.35,depthWrite:false});
- for(let j=0;j<110;j++){const bx=-88+rnd()*176,bz=-88+rnd()*176;if(!paved.some(s=>Math.abs(bx-s.x)<s.w/2+1&&Math.abs(bz-s.z)<s.d/2+1)&&!solids.some(s=>Math.abs(bx-s.x)<s.w/2+1&&Math.abs(bz-s.z)<s.d/2+1))bush(bx,bz);}
- for(let j=0;j<680;j++){const x=-88+rnd()*176,z=-88+rnd()*176;if(paved.some(s=>Math.abs(x-s.x)<s.w/2+.4&&Math.abs(z-s.z)<s.d/2+.4)||solids.some(s=>Math.abs(x-s.x)<s.w/2+.6&&Math.abs(z-s.z)<s.d/2+.6)||fieldPlants.some(s=>Math.abs(x-s.x)<s.w/2+.6&&Math.abs(z-s.z)<s.d/2+.6))continue;const sp=new T.Sprite(gm),h=.3+rnd()*.3;sp.position.set(x,h*.43,z);sp.scale.set(h,h,1);scene.add(sp);}
+ for(let j=0;j<180;j++){const bx=-88+rnd()*176,bz=-88+rnd()*176;if(!paved.some(s=>Math.abs(bx-s.x)<s.w/2+1&&Math.abs(bz-s.z)<s.d/2+1)&&!solids.some(s=>Math.abs(bx-s.x)<s.w/2+1&&Math.abs(bz-s.z)<s.d/2+1))bush(bx,bz);}
+ for(let j=0;j<1450;j++){const x=-88+rnd()*176,z=-88+rnd()*176;if(paved.some(s=>Math.abs(x-s.x)<s.w/2+.4&&Math.abs(z-s.z)<s.d/2+.4)||solids.some(s=>Math.abs(x-s.x)<s.w/2+.6&&Math.abs(z-s.z)<s.d/2+.6)||fieldPlants.some(s=>Math.abs(x-s.x)<s.w/2+.6&&Math.abs(z-s.z)<s.d/2+.6))continue;const sp=new T.Sprite(gm),h=.3+rnd()*.3;sp.position.set(x,h*.43,z);sp.scale.set(h,h,1);scene.add(sp);}
+ // Taller, coarse grass clumps, used sparingly along the meadow edges and empty verges.
+ const lg=document.createElement('canvas');lg.width=64;lg.height=64;const lctx=lg.getContext('2d');
+ for(let j=0;j<18;j++){const bx=14+rnd()*36,by=61,h=20+rnd()*35,lean=(rnd()-.5)*18;lctx.fillStyle=['#425c2f','#59743a','#718849','#829451'][j%4];lctx.beginPath();lctx.moveTo(bx-3,by);lctx.quadraticCurveTo(bx+lean,by-h*.55,bx+lean,by-h);lctx.quadraticCurveTo(bx+5,by-h*.45,bx+3,by);lctx.fill();}
+ const ltex=new T.CanvasTexture(lg);ltex.colorSpace=T.SRGBColorSpace;const lmat=new T.SpriteMaterial({map:ltex,transparent:true,alphaTest:.3,depthWrite:false});
+ for(let j=0;j<260;j++){const x=-94+rnd()*188,z=-88+rnd()*176;if(paved.some(s=>Math.abs(x-s.x)<s.w/2+.7&&Math.abs(z-s.z)<s.d/2+.7)||solids.some(s=>Math.abs(x-s.x)<s.w/2+.8&&Math.abs(z-s.z)<s.d/2+.8)||fieldPlants.some(s=>Math.abs(x-s.x)<s.w/2+.8&&Math.abs(z-s.z)<s.d/2+.8))continue;const sp=new T.Sprite(lmat),h=.65+rnd()*.45;sp.position.set(x,h*.45,z);sp.scale.set(h*.72,h,1);scene.add(sp);}
  // Old-game grain texture, retaining the original warm, muted palette.
  const tc=document.createElement('canvas');tc.width=64;tc.height=64;const ctx=tc.getContext('2d'),img=ctx.createImageData(64,64);for(let k=0;k<img.data.length;k+=4){const v=195+Math.floor(rnd()*55);img.data[k]=img.data[k+1]=img.data[k+2]=v;img.data[k+3]=255;}ctx.putImageData(img,0,0);
  const tex=new T.CanvasTexture(tc);tex.magFilter=T.NearestFilter;tex.minFilter=T.NearestMipMapLinearFilter;tex.colorSpace=T.SRGBColorSpace;const material=new T.MeshLambertMaterial({color:0xffffff,map:tex,flatShading:true}),dummy=new T.Object3D();
