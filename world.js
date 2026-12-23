@@ -47,7 +47,7 @@ export function buildWorld(scene){
  function car(x,z,c=0x68757b){box(x,.48,z,1.7,.65,3.7,c,true);box(x,1.02,z-.15,1.45,.65,1.9,c);for(const a of [-.85,.85])for(const b of [-1.15,1.15])box(x+a,.3,z+b,.18,.5,.6,0x292d2c);}
  function fence(x,z,w,d){
   // Solid fence rails are split into short collider segments; the front has a gate opening.
-  const rail=(cx,cz,rw,rd)=>{box(cx,.65,cz,rw,1.3,rd,0x806344,true);box(cx,.9,cz,rw,.12,rd,0x98734e);};
+  const rail=(cx,cz,rw,rd)=>{box(cx,.65,cz,rw,1.3,rd,0x806344,true);solids[solids.length-1].npcPass=true;box(cx,.9,cz,rw,.12,rd,0x98734e);};
   rail(x,z-d/2,w,.14);rail(x-w/2,z,.14,d);rail(x+w/2,z,.14,d);
   const front=z+d/2,gate=2.4;rail(x-(gate/2+w/2)/2,front,(w-gate)/2,.14);rail(x+(gate/2+w/2)/2,front,(w-gate)/2,.14);
   for(let a=-w/2;a<=w/2;a+=1.8){
@@ -128,7 +128,7 @@ export function buildWorld(scene){
  for(const a of [13,18,23]){box(a,.8,-22,1.1,1.6,1.1,0xb4b3a5,true);box(a,1.7,-22,.5,.15,.5,0x536d78);fuelSpots.push({id:'fuel-'+a,x:a,z:-19.2,kind:'fuel'});}
  // Open industrial dump: a few oversized roll-off containers, no perimeter fence.
  slab(62,-27,29,18,0x807b68,.035);
- function skip(x,z,c=0x58645e){box(x,.95,z,7,1.9,3.1,c,true);box(x,1.92,z,7.2,.16,3.3,0x343d39);for(const a of [-2.7,2.7])box(x+a,.65,z+1.58,.18,1.25,.12,0x303a36);}
+ function skip(x,z,c=0x58645e){box(x,.95,z,7,1.9,3.1,c,true);box(x,1.92,z,7.2,.16,3.3,0x343d39);for(const a of [-2.7,2.7])box(x+a,.65,z+1.58,.18,1.25,.12,0x303a36);targets.push({x,z:z+2.25,type:'dumpbin',searched:false});}
  skip(52,-27,0x58645e);skip(63,-27,0x6a6555);skip(74,-27,0x4f605b);skip(57,-21.5,0x68665a);
  // Scrap piles stay inside the dump slab, south of the road and its sidewalks.
  for(const [px,pz] of [[50,-19.2],[63,-19.2],[72,-19.2]])box(px,.55,pz,3.5,1.1,2.4,0x756d58);
