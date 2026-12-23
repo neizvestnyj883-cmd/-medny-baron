@@ -16,7 +16,7 @@ export function buildWorld(scene){
  }
  for(let x=-75;x<76;x+=5)slab(x,0,2,.12,0xc3b995,.075);
  function tree(x,z,scale=1){box(x,1.1*scale,z,.28*scale,2.2*scale,.28*scale,wood,true);put(crown,x,3*scale,z,1.65*scale,1.8*scale,1.65*scale,0x506b3c);}
- function bush(x,z){put(crown,x,.48,z,.65,.55,.65,0x587441);solids.push({x,z,w:.8,d:.8});}
+ function bush(x,z){put(crown,x,.48,z,.65,.55,.65,0x587441);}
  function lamp(x,z){box(x,2,z,.13,4,.13,iron);solids.push({x,z,w:.25,d:.25});box(x+.28,3.95,z,.7,.13,.34,0xccc1a1);}
  function bench(x,z){targets.push({x,z,type:"bench"});box(x,.52,z,1.7,.15,.55,wood,true);box(x,.86,z+.23,1.7,.5,.12,wood);for(const a of [-.6,.6])box(x+a,.25,z,.12,.5,.45,iron);}
  // The central carriageway must remain clear of street furniture.
