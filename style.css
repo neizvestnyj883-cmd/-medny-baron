@@ -40,3 +40,9 @@ html,body,#scene,#pad,#hud,#actions,#quick,#cross,#hint,#notice,#bagpanel,#trade
 #characterinfo{display:grid;grid-template-columns:1fr auto;gap:7px 12px;align-items:center;font-size:14px}
 #characterinfo strong{font-size:15px;color:#fff;text-align:right;font-variant-numeric:tabular-nums}
 #booterror{position:fixed;z-index:100;left:5%;right:5%;top:45%;padding:14px;background:#681f25;color:#fff;border:2px solid #ff8a8a;border-radius:12px;font:600 14px/1.4 system-ui;overflow-wrap:anywhere}
+
+/* v0.6.19: visible inventory scroll controls for touch devices. */
+#bagpanel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;}
+#bagscroll{position:sticky;top:0;z-index:4;display:flex;justify-content:flex-end;gap:6px;margin:4px 0 8px;pointer-events:none;}
+#bagscroll button{pointer-events:auto;min-width:42px;min-height:36px;padding:4px 10px;border-radius:8px;background:#425362;border:1px solid #ffffff99;color:#fff;font-size:16px;touch-action:manipulation;}
+#bagscroll button:active{background:#657d8d;}

@@ -1,5 +1,5 @@
 import * as T from 'https://unpkg.com/three@0.160.1/build/three.module.js';
-import {buildWorld} from './world.js?v=0616';
+import {buildWorld} from './world.js?v=0619';
 const canvas=document.querySelector('#scene'), joy=document.querySelector('#joy'), knob=joy.querySelector('i'), action=document.querySelector('#action'), hint=document.querySelector('#hint'), attackButton=document.querySelector('#attack');
 const scene=new T.Scene();scene.background=new T.Color(0xa5b6c0);scene.fog=new T.Fog(0xa5b6c0,55,125);
 const camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.08,220);camera.rotation.order='YXZ';
@@ -67,6 +67,8 @@ function renderBag(){
 }
 function openBag(shop){shopKind=shop==='pharmacy'?'pharmacy':shop==='clothes'?'clothes':'store';shopOpen=!!shop;$('bagpanel').hidden=false;$('shopitems').hidden=!shop; $('tradepanel').hidden=true;selected=null;renderBag();}
 $('hud').addEventListener('click',()=>openBag(false));$('hud').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openBag(false);}});$('closebag').onclick=()=>$('bagpanel').hidden=true;
+$('bagup').onclick=()=> $('bagpanel').scrollBy({top:-260,behavior:'smooth'});
+$('bagdown').onclick=()=> $('bagpanel').scrollBy({top:260,behavior:'smooth'});
 function useItem(k){
  const now=performance.now();if(!bag[k]||hp<=0)return;
  const group=['expired','shawarma'].includes(k)?'food':['energy','beer'].includes(k)?'drink':['lyrica','medkit','charcoal'].includes(k)?'medicine':k==='cigarette'?'cigarette':null;
@@ -191,7 +193,13 @@ function makeNPC(t,kind){
  const mat=new T.MeshLambertMaterial({color:kind==='dog'?0x795335:0x555a4c});
  const part=(w,h,d,px,py,pz,parent=mesh,material=mat)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),material);m.position.set(px,py,pz);parent.add(m);return m;};
  const limb=(px,py,pz,w,h,d,material,phase)=>{const joint=new T.Group();joint.position.set(px,py,pz);mesh.add(joint);part(w,h,d,0,-h/2,0,joint,material);limbs.push({joint,phase});};
- const cloth=new T.MeshLambertMaterial({color:kind==='person'?0x302e29:kind==='street'?0x63849b:kind==='bench'?0x947653:(kind==='bum'?0x514f43:(kind==='beggar'||kind==='poor')?0x68734a:0x69735d});
+ let clothColor=0x69735d;
+ if(kind==='person')clothColor=0x302e29;
+ else if(kind==='street')clothColor=0x63849b;
+ else if(kind==='bench')clothColor=0x947653;
+ else if(kind==='bum')clothColor=0x514f43;
+ else if(kind==='beggar'||kind==='poor')clothColor=0x68734a;
+ const cloth=new T.MeshLambertMaterial({color:clothColor});
  const skin=new T.MeshLambertMaterial({color:(kind==='beggar'||kind==='poor'||kind==='bum')?0x7d8060:0xb78c70});
  const pants=new T.MeshLambertMaterial({color:kind==='person'?0x25231f:(kind==='beggar'||kind==='poor'||kind==='bum')?0x4a5038:0x343b42});
  const shoe=new T.MeshLambertMaterial({color:0x282925});
@@ -224,8 +232,9 @@ for(const segment of footpaths){
   if(!spawnSafe(a.x,a.z)||!spawnSafe(b.x,b.z)){scene.remove(n.mesh);npcs.splice(npcs.indexOf(n),1);continue;}
   n.route=segment;n.forward=Math.random()<.5;n.waitUntil=0;
 }
-// Add a small, randomized pedestrian population on different parts of the path network.
-for(let i=0;i<5&&routes.length;i++){
+// The original build added 10 extra street pedestrians here. Keep exactly five fewer: 10 - 5 = 5.
+const EXTRA_STREET_NPCS=10-5;
+for(let i=0;i<EXTRA_STREET_NPCS&&routes.length;i++){
  const segment=routes[Math.floor(Math.random()*routes.length)],f=.12+Math.random()*.76;
  const n=makeNPC({x:segment.x+(segment.tx-segment.x)*f,z:segment.z+(segment.tz-segment.z)*f,exact:true},'street');
  if(n){n.route=segment;n.forward=Math.random()<.5;n.waitUntil=0;}
@@ -467,4 +476,4 @@ let speed=(run?7.2:3.5)*(boots?1.2:1);let dx=(Math.cos(yaw)*a+Math.sin(yaw)*b)*s
 for(const g of microGroups)if(!g.formed&&g.members.length&&g.members.every(n=>n.gathered||n.state==='dead'))g.formed=true;updateRivals(now,dt);updateNPC(now,dt);updateLoot(now);if(hp<=0&&!deadShown){deadShown=true;$('death').hidden=false;$('bagpanel').hidden=true;$('tradepanel').hidden=true;}if(hp>0&&now-lastSave>5000){saveGame();lastSave=now;}kickView.visible=now<kickUntil;if(kickView.visible){const t=(kickUntil-now)/450;kickView.position.set(0,-.18*(1-Math.sin(t*Math.PI)), -.24*Math.sin(t*Math.PI));}camera.position.set(x,1.65,z);camera.rotation.set(pitch,yaw,0,'YXZ');current=null;let best=2.7;for(const t of targets){let vx=t.x-x,vz=t.z-z,d=Math.hypot(vx,vz);if(d<best&&(['store','beerstore','clothesstore','pharmacy'].includes(t.type)||(-Math.sin(yaw)*vx-Math.cos(yaw)*vz)/Math.max(d,.01)>.75)){current=t;best=d}}const poor=npcs.find(n=>n.kind==='poor'&&n.state!=='dead'&&Math.hypot(n.x-x,n.z-z)<2.7);
  if(poor)current={type:'poor',npc:poor};
  const bum=npcs.find(n=>n.kind==='bum'&&n.state!=='dead'&&Math.hypot(n.x-x,n.z-z)<2.7);
- if(bum&&!poor)current={type:'bum',npc:bum};const trader=npcs.find(n=>(n.kind==='person'||n.kind==='bum')&&n.state!=='dead'&&!n.tradeClosed&&Math.hypot(n.x-x,n.z-z)<2.7&&(-Math.sin(yaw)*(n.x-x)-Math.cos(yaw)*(n.z-z))/Math.max(.01,Math.hypot(n.x-x,n.z-z))>.65);if(trader&&!poor&&!bum)current={type:'trader',npc:trader};for(const p of pickups){if(p.taken)continue;const d=Math.hypot(p.x-x,p.z-z);}for(const n of npcs){if(n.kind==='micro'&&n.state==='civilian'&&!n.robbed&&Math.hypot(n.x-x,n.z-z)<2){current={type:'micro',npc:n};break;}}if(!$('tradepanel').hidden){const n=activeTrader;if(!n||n.state==='dead'||Math.hypot(n.x-x,n.z-z)>3.5){$('tradepanel').hidden=true;notify('Торг прерван');}}const shopType=['store','beerstore','clothesstore','pharmacy'].includes(current?.type)?current.type:null;if(shopType&&lastShopZone!==shopType){openBag(shopType==='clothesstore'?'clothes':shopType==='pharmacy'?'pharmacy':true);lastShopZone=shopType;}if(!shopType){if(lastShopZone&&shopOpen){$('bagpanel').hidden=true;shopOpen=false;}$('shopitems').hidden=true;lastShopZone=null;}$('interact').textContent=current?.type==='pickup'?'Подобрать':current?.type==='micro'?'Ограбить':['trader','poor','bum'].includes(current?.type)?'Торг':current?.type==='bench'?'Осмотреть':['bin','smallbin','dumpbin','shed','garage'].includes(current?.type)?(current.searched?'Уже обыскано':'Обыскать'):current?.type==='buyer'?'Продать медь':current?.type==='store'||current?.type==='beerstore'?'Пиво и энергетики':current?.type==='clothesstore'?'Одежда и берцы':current?.type==='pharmacy'?'Аптека' :'Действие';action.hidden=true;action.textContent=current?.type==='buyer'?'Продать медь':current?.type==='store'||current?.type==='beerstore'?'Открыть магазин':current?.type==='clothesstore'?'Открыть одежду':current?.searched?'Уже обыскано':'Обыскать';updateHUD(now);if(now-diag>1000){diag=now;hint.textContent='v0.6.18 · Нажми на полосы здоровья, чтобы открыть инвентарь';}canvas.style.filter=now<tripUntil?`hue-rotate(${Math.round(100+65*Math.sin(now/700))}deg) saturate(2.1) contrast(1.15)`:'none';renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
+ if(bum&&!poor)current={type:'bum',npc:bum};const trader=npcs.find(n=>(n.kind==='person'||n.kind==='bum')&&n.state!=='dead'&&!n.tradeClosed&&Math.hypot(n.x-x,n.z-z)<2.7&&(-Math.sin(yaw)*(n.x-x)-Math.cos(yaw)*(n.z-z))/Math.max(.01,Math.hypot(n.x-x,n.z-z))>.65);if(trader&&!poor&&!bum)current={type:'trader',npc:trader};for(const p of pickups){if(p.taken)continue;const d=Math.hypot(p.x-x,p.z-z);}for(const n of npcs){if(n.kind==='micro'&&n.state==='civilian'&&!n.robbed&&Math.hypot(n.x-x,n.z-z)<2){current={type:'micro',npc:n};break;}}if(!$('tradepanel').hidden){const n=activeTrader;if(!n||n.state==='dead'||Math.hypot(n.x-x,n.z-z)>3.5){$('tradepanel').hidden=true;notify('Торг прерван');}}const shopType=['store','beerstore','clothesstore','pharmacy'].includes(current?.type)?current.type:null;if(shopType&&lastShopZone!==shopType){openBag(shopType==='clothesstore'?'clothes':shopType==='pharmacy'?'pharmacy':true);lastShopZone=shopType;}if(!shopType){if(lastShopZone&&shopOpen){$('bagpanel').hidden=true;shopOpen=false;}$('shopitems').hidden=true;lastShopZone=null;}$('interact').textContent=current?.type==='pickup'?'Подобрать':current?.type==='micro'?'Ограбить':['trader','poor','bum'].includes(current?.type)?'Торг':current?.type==='bench'?'Осмотреть':['bin','smallbin','dumpbin','shed','garage'].includes(current?.type)?(current.searched?'Уже обыскано':'Обыскать'):current?.type==='buyer'?'Продать медь':current?.type==='store'||current?.type==='beerstore'?'Пиво и энергетики':current?.type==='clothesstore'?'Одежда и берцы':current?.type==='pharmacy'?'Аптека' :'Действие';action.hidden=true;action.textContent=current?.type==='buyer'?'Продать медь':current?.type==='store'||current?.type==='beerstore'?'Открыть магазин':current?.type==='clothesstore'?'Открыть одежду':current?.searched?'Уже обыскано':'Обыскать';updateHUD(now);if(now-diag>1000){diag=now;hint.textContent='v0.6.19 · Нажми на полосы здоровья, чтобы открыть инвентарь';}canvas.style.filter=now<tripUntil?`hue-rotate(${Math.round(100+65*Math.sin(now/700))}deg) saturate(2.1) contrast(1.15)`:'none';renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
