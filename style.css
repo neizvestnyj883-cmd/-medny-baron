@@ -11,3 +11,6 @@ html,body,#scene,#pad,#hud,#actions,#quick,#cross,#hint,#notice,#bagpanel,#trade
 #death{position:fixed;z-index:20;top:50%;left:50%;transform:translate(-50%,-50%);background:#17202bf5;border-radius:12px;padding:20px;text-align:center}#death button{padding:10px;border-radius:8px}#actions{max-width:52%}
 
 #bagitems{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}#bagitems button{aspect-ratio:1;min-width:0;padding:3px;border-radius:4px;font-size:18px;background:#34404b;border:2px solid #71808a}#bagitems button:disabled{opacity:.55}#bagitems button.selected{border-color:#e2bb4d}
+/* v0.6.11: compact status panel and reliable touch controls */
+#hud{transform:scale(.5);transform-origin:top left;width:210px;max-width:none;padding:8px}
+#pad{touch-action:none;overscroll-behavior:contain}
