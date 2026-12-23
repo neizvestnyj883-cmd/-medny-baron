@@ -35,3 +35,8 @@ html,body,#scene,#pad,#hud,#actions,#quick,#cross,#hint,#notice,#bagpanel,#trade
 #hint{pointer-events:none;}
 
 #inventorystats{white-space:pre-wrap;margin:8px 0;padding:10px;border-radius:9px;background:#0d151dcc;color:#e5e9ec;font:13px/1.55 system-ui;}
+
+/* v0.6.15: readable numeric health and stamina in the character panel */
+#characterinfo{display:grid;grid-template-columns:1fr auto;gap:7px 12px;align-items:center;font-size:14px}
+#characterinfo strong{font-size:15px;color:#fff;text-align:right;font-variant-numeric:tabular-nums}
+#booterror{position:fixed;z-index:100;left:5%;right:5%;top:45%;padding:14px;background:#681f25;color:#fff;border:2px solid #ff8a8a;border-radius:12px;font:600 14px/1.4 system-ui;overflow-wrap:anywhere}

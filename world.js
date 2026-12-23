@@ -1,4 +1,4 @@
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+import * as T from 'https://unpkg.com/three@0.160.1/build/three.module.js';
 export function buildWorld(scene){
  const solids=[],targets=[],footpaths=[],parkingSpots=[],fuelSpots=[],batches=new Map();
  const cube=new T.BoxGeometry(1,1,1),crown=new T.IcosahedronGeometry(1,0);
@@ -192,7 +192,7 @@ export function buildWorld(scene){
  for(let j=0;j<260;j++){const x=-94+rnd()*188,z=-88+rnd()*176;if(paved.some(s=>Math.abs(x-s.x)<s.w/2+.7&&Math.abs(z-s.z)<s.d/2+.7)||solids.some(s=>Math.abs(x-s.x)<s.w/2+.8&&Math.abs(z-s.z)<s.d/2+.8)||fieldPlants.some(s=>Math.abs(x-s.x)<s.w/2+.8&&Math.abs(z-s.z)<s.d/2+.8))continue;const sp=new T.Sprite(lmat),h=.65+rnd()*.45;sp.position.set(x,h*.45,z);sp.scale.set(h*.72,h,1);scene.add(sp);}
  // Old-game grain texture, retaining the original warm, muted palette.
  const tc=document.createElement('canvas');tc.width=64;tc.height=64;const ctx=tc.getContext('2d'),img=ctx.createImageData(64,64);for(let k=0;k<img.data.length;k+=4){const v=195+Math.floor(rnd()*55);img.data[k]=img.data[k+1]=img.data[k+2]=v;img.data[k+3]=255;}ctx.putImageData(img,0,0);
- const tex=new T.CanvasTexture(tc);tex.magFilter=T.NearestFilter;tex.minFilter=T.NearestMipMapLinearFilter;tex.colorSpace=T.SRGBColorSpace;const material=new T.MeshLambertMaterial({color:0xffffff,map:tex,flatShading:true}),dummy=new T.Object3D();
+ const tex=new T.CanvasTexture(tc);tex.magFilter=T.NearestFilter;tex.minFilter=T.NearestMipmapLinearFilter;tex.colorSpace=T.SRGBColorSpace;const material=new T.MeshLambertMaterial({color:0xffffff,map:tex,flatShading:true}),dummy=new T.Object3D();
  for(const {geo,items} of batches.values()){const m=new T.InstancedMesh(geo,material,items.length);items.forEach((v,i)=>{dummy.position.set(v.x,v.y,v.z);dummy.scale.set(v.w,v.h,v.d);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);m.setColorAt(i,new T.Color(v.c));});m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;scene.add(m);}
  return {solids,targets,footpaths,parkingSpots,fuelSpots};
 }
