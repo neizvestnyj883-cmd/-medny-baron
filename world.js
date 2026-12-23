@@ -32,7 +32,7 @@ export function buildWorld(scene){
    for(let a=-w/2+1.4;a<w/2-.6;a+=2.8){box(x+a,y,z+side*(d/2+.05),1.35,1.3,.1,0x394b51);box(x+a,y-.7,z+side*(d/2+.14),1.6,.12,.3,0xb0a99a);}
   }}
  }
- function garage(x,z){box(x,1.25,z,2.8,2.5,4,0x777a70,true);box(x,2.55,z,3,.18,4.2,0x555a54);box(x,1.15,z+2.03,2.35,2.1,.1,0x505c5b);for(let y=.4;y<2.1;y+=.4)box(x,y,z+2.1,2.3,.035,.04,0x737d76);}
+ function garage(x,z,searchable=false){box(x,1.25,z,2.8,2.5,4,0x777a70,true);if(searchable)targets.push({x,z:z+3.25,type:'garage',searched:false});box(x,2.55,z,3,.18,4.2,0x555a54);box(x,1.15,z+2.03,2.35,2.1,.1,0x505c5b);for(let y=.4;y<2.1;y+=.4)box(x,y,z+2.1,2.3,.035,.04,0x737d76);}
  function shop(x,z,w=6,d=4.5,c=0x897b64){
   // Walk-in shop shell: rear and side walls are solid, the front has a real doorway.
   box(x-w/2+.09,1.6,z,.18,3.2,d,c,true);box(x+w/2-.09,1.6,z,.18,3.2,d,c,true);
@@ -43,7 +43,7 @@ export function buildWorld(scene){
   box(x,1.48,z-d*.18,w*.6,.08,.76,0xb9a17c);
   box(x-w*.25,1.55,z+d/2-.15,w*.18,1.9,.08,0x40545b);box(x+w*.25,1.55,z+d/2-.15,w*.18,1.9,.08,0x40545b);
  }
- function bin(x,z,chance=0,scale=1){box(x,.6*scale,z,1.25*scale,1.2*scale,.8*scale,0x405e4e,true);box(x,1.24*scale,z,1.35*scale,.12*scale,.9*scale,0x30483b);targets.push({x,z,type:'bin',searched:false,spawnChance:chance});}
+ function bin(x,z,chance=0,scale=1){box(x,.6*scale,z,1.25*scale,1.2*scale,.8*scale,0x405e4e,true);box(x,1.24*scale,z,1.35*scale,.12*scale,.9*scale,0x30483b);targets.push({x,z,type:scale<.8?'smallbin':'bin',searched:false,spawnChance:chance});}
  function car(x,z,c=0x68757b){box(x,.48,z,1.7,.65,3.7,c,true);box(x,1.02,z-.15,1.45,.65,1.9,c);for(const a of [-.85,.85])for(const b of [-1.15,1.15])box(x+a,.3,z+b,.18,.5,.6,0x292d2c);}
  function fence(x,z,w,d){
   // Solid fence rails are split into short collider segments; the front has a gate opening.
@@ -119,7 +119,7 @@ export function buildWorld(scene){
 
  // QUADRANT 2: one large garage cooperative, petrol station and one dump.
  // Sixteen garages in two straight rows, with a shared access apron.
- for(let row=0;row<2;row++)for(let i=0;i<8;i++)garage(18+i*7.2,-65+row*8);
+ for(let row=0;row<2;row++)for(let i=0;i<8;i++)garage(18+i*7.2,-65+row*8,row===0&&i<5);
  slab(44,-48,66,9,road,.035);for(let i=0;i<10;i++)parkingSpots.push({id:'gsk-'+i,x:18+i*5.7,z:-48,kind:'garage'});
  // Petrol station forecourt and canopy, separated from garage doors.
  slab(20,-25,27,16.5,0x777b78,.035);box(20,4,-25,20,.35,12,0xddd0ad);for(const a of [13,27])box(a,2,-25,.35,4,.35,iron);
@@ -158,7 +158,7 @@ export function buildWorld(scene){
  fence(20,31,16,25);fence(43,31,16,25);fence(67,31,16,25);fence(20,60,16,25);fence(46,60,16,25);fence(70,60,16,25);
  garden(20,37);garden(45,37);garden(67,38);garden(23.5,66);garden(70,66);
  // Spawn shed and clear footpath from it to the private-sector lane.
- box(35,1.3,71.5,4,2.6,4,wood,true);box(35,2.7,71.5,4.4,.2,4.4,0x615849);path(35,58,35,68,.025);path(35,68,31.5,68,.025);path(31.5,68,31.5,75,.025);path(88,75,88,63,.025);path(88,63,84,63,.025);
+ box(35,1.3,71.5,4,2.6,4,wood,true);box(35,2.7,71.5,4.4,.2,4.4,0x615849);targets.push({x:35,z:74.4,type:'shed',searched:false});path(35,58,35,68,.025);path(35,68,31.5,68,.025);path(31.5,68,31.5,75,.025);path(88,75,88,63,.025);path(88,63,84,63,.025);
  shop(83,58,8,6,0x897b64);targets.push({x:83,z:58.0,type:'buyer'});
  // A quiet local path, not another road. Low pedestrian density in this district.
  path(9.5,14,88,14,.025);path(9.5,14,9.5,75,.025);path(9.5,75,88,75,.025);path(88,14,88,63,.025);
