@@ -1,5 +1,5 @@
 import * as T from 'https://unpkg.com/three@0.160.1/build/three.module.js';
-import {buildWorld} from './world.js?v=0619';
+import {buildWorld} from './world.js?v=0621';
 const canvas=document.querySelector('#scene'), joy=document.querySelector('#joy'), knob=joy.querySelector('i'), action=document.querySelector('#action'), hint=document.querySelector('#hint'), attackButton=document.querySelector('#attack');
 const scene=new T.Scene();scene.background=new T.Color(0xa5b6c0);scene.fog=new T.Fog(0xa5b6c0,55,125);
 const camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.08,220);camera.rotation.order='YXZ';
@@ -48,10 +48,11 @@ if(blocked(x,z)){
 
 const $=id=>document.getElementById(id);
 let tripUntil=0, outfit=false;
-let level=1,xp=0,points=0,upHP=0,upSt=0,upPower=0;
+let level=1,xp=0,points=0,upHP=0,upSt=0,upPower=0,ascension=0;
 const maxHP=()=>100+20*upHP, maxSt=()=>100+10*upSt, need=()=>100+50*(level-1);
 function gainXP(v){xp+=v;while(xp>=need()){xp-=need();level++;points++;notify('Новый уровень! Очко улучшения');}renderStats();}
-function renderStats(){const el=$('levelinfo');if(el)el.textContent=`Уровень ${level} · опыт ${xp}/${need()} XP · очки прокачки: ${points}`;}
+function gainAscension(v){const before=ascension;ascension=Math.min(100,ascension+v);if(ascension>=100&&before<100)notify('Цель достигнута: Восхождение!');renderStats();saveGame();}
+function renderStats(){const el=$('levelinfo');if(el)el.textContent=`Уровень ${level} · опыт ${xp}/${need()} XP · очки прокачки: ${points} · Восхождение: ${ascension}/100`;}
 let poisonUntil=0,boots=false,hp=100,stamina=100,copper=0,money=0,lastExertion=-Infinity,lastMeal=-Infinity,sprinting=false,current=null,noticeUntil=0,kickUntil=0,energyUntil=0,beerUntil=0;
 const items={expired:{name:'Просрочка',icon:'🥫'},energy:{name:'Энергетик',icon:'⚡'},beer:{name:'Пиво',icon:'🍺'},shawarma:{name:'Шаурма',icon:'🌯'},lyrica:{name:'Лирика',icon:'💊'},medkit:{name:'Аптечка',icon:'🩹'},charcoal:{name:'Активированный уголь',icon:'⚫'},cigarette:{name:'Сигарета',icon:'🚬'}};
 const bag={expired:0,energy:0,beer:0,shawarma:0,lyrica:0,medkit:0,charcoal:0,cigarette:0},slots=[null,null,null];let selected=null,shopOpen=false,shopKind="store";
@@ -79,10 +80,10 @@ function useItem(k){
  if(group)itemCooldowns[group]=now+delay[group];
  if(k==='medkit'){hp=Math.min(maxHP(),hp+80);poisonUntil=tripUntil=0;notify('Аптечка: +80 HP, негативные эффекты сняты');}
  if(k==='charcoal'){poisonUntil=0;notify('Уголь: отравление снято');}
- if(k==='lyrica'){tripUntil=now+30000;stamina=maxSt();notify('Лирика: защита и бесконечная выносливость на 30 секунд');}
+ if(k==='lyrica'){tripUntil=now+30000;stamina=maxSt();gainAscension(15);notify('Лирика: +15 восхождения');}
  if(k==='energy'){energyUntil=now+120000;notify('Энергетик: выносливость не расходуется 2 минуты');}
- if(k==='beer'){beerUntil=now+60000;notify('Пиво: защита 50% на минуту');}
- if(k==='cigarette'){luckUntil=now+60000;notify('Сигарета выкурена: удача +30% на минуту');}
+ if(k==='beer'){beerUntil=now+60000;gainAscension(5);notify('Пиво: +5 восхождения');}
+ if(k==='cigarette'){luckUntil=now+60000;gainAscension(5);notify('Сигарета: +5 восхождения и удача +30%');}
  if(k==='expired'||k==='shawarma'){hp=Math.min(maxHP(),hp+(k==='expired'?20:40));const poison=Math.random()<(k==='expired'?.4:.2);if(poison){poisonUntil=now+30000;stamina=Math.min(stamina,40);}notify(poison?'Отравление: максимум выносливости 40 на 30 секунд':'Здоровье восстановлено');}
  renderBag();saveGame();
 }
@@ -91,7 +92,7 @@ function updateHUD(now){
  $('stbar').style.width=(stamina/(now<poisonUntil?40:maxSt())*100)+'%';$('sttext').textContent=Math.round(stamina)+'/'+(now<poisonUntil?40:maxSt());
  const effects=[];if(boots)effects.push('Берцы');if(outfit)effects.push('Защитная одежда');if(poisonUntil>now)effects.push('Отравление '+Math.ceil((poisonUntil-now)/1000)+'с');if(energyUntil>now)effects.push('Энергетик '+Math.ceil((energyUntil-now)/1000)+'с');if(beerUntil>now)effects.push('Пиво '+Math.ceil((beerUntil-now)/1000)+'с');if(tripUntil>now)effects.push('Лирика '+Math.ceil((tripUntil-now)/1000)+'с');if(luckUntil>now)effects.push('Удача +30% '+Math.ceil((luckUntil-now)/1000)+'с');
  $('characterinfo').innerHTML=`<span>Здоровье</span><strong>${Math.round(hp)} / ${maxHP()} HP</strong><span>Выносливость</span><strong>${Math.round(stamina)} / ${now<poisonUntil?40:maxSt()}</strong>`;
- $('inventorystats').textContent=`Деньги: ${money.toFixed(2)} ₽\nМедь: ${copper} г\nЭффекты: ${effects.join(', ')||'нет'}`;
+ $('inventorystats').textContent=`Деньги: ${money.toFixed(2)} ₽\nМедь: ${copper} г\nЭффекты: ${effects.join(', ')||'нет'}\nВосхождение: ${ascension}/100`;
  if(now>noticeUntil)$('notice').textContent='';
 }
 // First-person boot briefly enters the bottom of the view during a kick.
@@ -105,12 +106,21 @@ function scatterMicroGroup(n,now){
 function defeatNPC(n,now,source){
  if(!n||n.state==='dead')return;
  n.state='dead';n.deathAt=now;n.respawnAt=now+60000;n.fightTarget=null;n.destination=null;n.wanderGoal=null;n.deathVx=(Math.random()-.5)*5+(source?.kind==='police'?0:0);n.deathVz=(Math.random()-.5)*5-2;n.deathVy=4.5+Math.random()*2;n.deathSpin=(Math.random()-.5)*9;n.deathHidden=false;
+ if(n.kind==='addict'&&!n.lootDropped){n.lootDropped=true;if(Math.random()<.30)dropAt(n.x,n.z,'cigarette');if(Math.random()<.30)dropAt(n.x+.35,n.z+.25,'lyrica');}
  if(n.kind==='micro')scatterMicroGroup(n,now);
 }
 function reviveNPC(n,now){
  let rx=n.homeX,rz=n.homeZ;
- if(blockedNPC(rx,rz)||!spawnSafe(rx,rz)){let found=false;for(let r=1;r<9&&!found;r+=.7)for(let a=0;a<16;a++){const xx=rx+Math.cos(a*Math.PI/8)*r,zz=rz+Math.sin(a*Math.PI/8)*r;if(spawnSafe(xx,zz)&&!blockedNPC(xx,zz)){rx=xx;rz=zz;found=true;break;}}}
- n.x=rx;n.z=rz;n.hp=n.maxHp;n.state=['street','bench','micro'].includes(n.kind)?'civilian':'idle';n.fightTarget=null;n.lastHit=now;n.inside=false;n.alerted=false;n.mesh.visible=true;n.mesh.rotation.set(0,0,0);n.mesh.position.set(n.x,0,n.z);n.deathAt=null;n.respawnAt=null;n.deathHidden=false;n.walkPhase=Math.random()*6.28;
+ const occupied=(a,b)=>!spawnSafe(a,b)||blocked(a,b)||blockedNPC(a,b)||npcBlocked(a,b)||(typeof carBlocked==='function'&&carBlocked(a,b));
+ if(occupied(rx,rz)){
+  let found=false;
+  for(let r=1;r<16&&!found;r+=.5)for(let a=0;a<32;a++){
+   const ang=a*Math.PI/16,xx=rx+Math.cos(ang)*r,zz=rz+Math.sin(ang)*r;
+   if(!occupied(xx,zz)){rx=xx;rz=zz;found=true;break;}
+  }
+  if(!found){n.respawnAt=now+2500;n.mesh.visible=false;return;}
+ }
+ n.x=rx;n.z=rz;n.homeX=rx;n.homeZ=rz;n.lootDropped=false;n.hp=n.maxHp;n.state=['street','bench','micro'].includes(n.kind)?'civilian':'idle';n.fightTarget=null;n.lastHit=now;n.inside=false;n.alerted=false;n.mesh.visible=true;n.mesh.rotation.set(0,0,0);n.mesh.position.set(n.x,0,n.z);n.deathAt=null;n.respawnAt=null;n.deathHidden=false;n.walkPhase=Math.random()*6.28;
 }
 function kick(){const now=performance.now();if(hp<=0||now<kickUntil)return;if(stamina<20&&now>=energyUntil&&now>=tripUntil){notify('Не хватает выносливости');return;}if(now>=energyUntil&&now>=tripUntil)stamina-=20;lastExertion=now;kickUntil=now+450;
  let victim=null,dist=2.3;for(const n of npcs){if(n.state==='dead')continue;const vx=n.x-x,vz=n.z-z,d=Math.hypot(vx,vz);if(d<dist&&(-Math.sin(yaw)*vx-Math.cos(yaw)*vz)/Math.max(d,.01)>.45){victim=n;dist=d;}}
@@ -120,6 +130,7 @@ function kick(){const now=performance.now();if(hp<=0||now<kickUntil)return;if(st
  if(victim.hp===0){defeatNPC(victim,now,null);gainXP(25);let loot=[];
  if(victim.kind==='dog'){let k=Math.random()<.5?'shawarma':'expired';pickup(victim.x,victim.z,k);loot.push(items[k].name);}
  else if(victim.kind==='street'||victim.kind==='bench'){let amount=100+Math.floor(Math.random()*401);dropAt(victim.x,victim.z,'cash',amount);loot.push(`${amount} ₽`);for(const [k,prob] of [['energy',.1],['beer',victim.kind==='bench'?.15:0]])if(Math.random()<prob){pickup(victim.x,victim.z,k);loot.push(items[k].name);}}
+ else if(victim.kind==='addict'){loot.push('возможная добыча выпала');}
  else {if(Math.random()<.6){const grams=300+Math.floor(Math.random()*201);dropAt(victim.x,victim.z,'copper',grams);loot.push(`медь ${grams} г`);}if(Math.random()<.15){pickup(victim.x,victim.z,'beer');loot.push('пиво');}}
  notify('Победа! '+(loot.join(', ')||'пусто'));}else notify(`Попадание: ${victim.hp} HP`);
 }
@@ -211,6 +222,7 @@ function makeNPC(t,kind){
  else if(kind==='bum')clothColor=0x3b241b;
  else if(kind==='beggar'||kind==='poor')clothColor=0x68734a;
  else if(kind==='police')clothColor=0x203b63;
+ else if(kind==='addict')clothColor=0x4b5148;
  const cloth=new T.MeshLambertMaterial({color:clothColor});
  const skin=new T.MeshLambertMaterial({color:(kind==='beggar'||kind==='poor'||kind==='bum')?0x7d8060:0xb78c70});
  const pants=new T.MeshLambertMaterial({color:kind==='person'?0x25231f:kind==='bum'?0x302018:(kind==='beggar'||kind==='poor')?0x4a5038:0x343b42});
@@ -223,14 +235,16 @@ function makeNPC(t,kind){
   const nose=new T.Mesh(new T.SphereGeometry(.035,7,6),skin);nose.position.set(0,1.56,-.19);mesh.add(nose);const mouth=part(.09,.018,.018,0,1.49,-.184,mesh,eyeMat);
   if(kind==='police'){const cap=new T.Mesh(new T.BoxGeometry(.38,.09,.38),new T.MeshLambertMaterial({color:0x172b49}));cap.position.set(0,1.79,0);mesh.add(cap);const badge=new T.Mesh(new T.BoxGeometry(.11,.14,.025),new T.MeshLambertMaterial({color:0xd9bd58}));badge.position.set(.13,1.17,-.17);mesh.add(badge);}
   for(const a of [-.15,.15]){limb(a,.72,0,.19,.34,.25,pants,a<0?0:Math.PI);const foot=part(.2,.12,.32,0,-.66,-.035,limbs[limbs.length-1].joint,shoe);limbs[limbs.length-1].foot=foot;const leg=limbs[limbs.length-1].joint;const knee=new T.Group();knee.position.y=-.34;leg.add(knee);part(.18,.34,.23,0,-.17,0,knee,pants);knee.add(foot);foot.position.set(0,-.32,-.035);limbs[limbs.length-1].knee=knee;}for(const a of [-.34,.34]){limb(a,1.35,0,.16,.65,.23,cloth,a<0?Math.PI:0);part(.13,.16,.16,a,.66,0,mesh,skin);}part(.3,.08,.08,0,1.43,-.19,mesh,pants);part(.48,.08,.33,0,.73,0,mesh,shoe);}
- const n={kind,mesh,limbs,walkPhase:Math.random()*6.28,prevX:0,prevZ:0,x:t.x+(t.exact?0:1.7),z:t.z+(t.exact?0:1.2),hp:kind==='police'?100:kind==='dog'?40:(kind==='micro'?50:(kind==='street'||kind==='bench'?100:80)),maxHp:kind==='police'?100:kind==='dog'?40:(kind==='micro'?50:(kind==='street'||kind==='bench'?100:80)),homeX:t.x+(t.exact?0:1.7),homeZ:t.z+(t.exact?0:1.2),state:(kind==='street'||kind==='bench'||kind==='micro')?'civilian':'idle',inside:false,attackAt:0,refusal:kind==='poor'?.35:.2,poorDeals:0,prices:{shawarma:600+Math.floor(Math.random()*201)-100,beer:400+Math.floor(Math.random()*201)-100,expired:200+Math.floor(Math.random()*201)-100}};if(blocked(n.x,n.z)||!spawnSafe(n.x,n.z)){
+ const n={kind,mesh,limbs,walkPhase:Math.random()*6.28,prevX:0,prevZ:0,x:t.x+(t.exact?0:1.7),z:t.z+(t.exact?0:1.2),hp:kind==='police'?100:kind==='addict'?120:kind==='dog'?40:(kind==='micro'?50:(kind==='street'||kind==='bench'?100:80)),maxHp:kind==='police'?100:kind==='addict'?120:kind==='dog'?40:(kind==='micro'?50:(kind==='street'||kind==='bench'?100:80)),homeX:t.x+(t.exact?0:1.7),homeZ:t.z+(t.exact?0:1.2),state:(kind==='street'||kind==='bench'||kind==='micro')?'civilian':'idle',inside:false,attackAt:0,refusal:kind==='poor'?.35:.2,poorDeals:0,prices:{shawarma:600+Math.floor(Math.random()*201)-100,beer:400+Math.floor(Math.random()*201)-100,expired:200+Math.floor(Math.random()*201)-100}};if(blocked(n.x,n.z)||blockedNPC(n.x,n.z)||!spawnSafe(n.x,n.z)||npcBlocked(n.x,n.z)){
   const sx=n.x,sz=n.z;let found=false;
-  for(let r=.5;r<=8&&!found;r+=.5)for(let a=0;a<16;a++){
-   const xx=sx+Math.cos(a*Math.PI/8)*r,zz=sz+Math.sin(a*Math.PI/8)*r;
-   if(spawnSafe(xx,zz)){n.x=xx;n.z=zz;found=true;break;}
+  // Search a broad ring, checking static geometry and existing NPC bodies.
+  for(let r=.75;r<=14&&!found;r+=.35)for(let a=0;a<32;a++){
+   const ang=a*Math.PI/16,xx=sx+Math.cos(ang)*r,zz=sz+Math.sin(ang)*r;
+   if(spawnSafe(xx,zz)&&!blocked(xx,zz)&&!blockedNPC(xx,zz)&&!npcBlocked(xx,zz)&&Math.abs(zz+12)>5.5){n.x=xx;n.z=zz;found=true;break;}
   }
   if(!found)return null;
- }if(kind==='bench'){n.x=t.x;n.z=t.z;}if(kind==='micro')mesh.scale.setScalar(.68);mesh.position.set(n.x,0,n.z);scene.add(mesh);npcs.push(n);return n;
+ }
+ n.homeX=n.x;n.homeZ=n.z;if(kind==='bench'){n.x=t.x;n.z=t.z;}if(kind==='micro')mesh.scale.setScalar(.68);mesh.position.set(n.x,0,n.z);scene.add(mesh);npcs.push(n);return n;
 }
 targets.filter(t=>t.type==='bin').forEach(t=>{
  if(Math.random()>=(t.spawnChance??.16))return;
@@ -250,7 +264,7 @@ for(const segment of footpaths){
   if(!spawnSafe(a.x,a.z)||!spawnSafe(b.x,b.z)){scene.remove(n.mesh);npcs.splice(npcs.indexOf(n),1);continue;}
   n.route=segment;n.forward=Math.random()<.5;n.waitUntil=0;
 }
-// The original build added 10 extra street pedestrians here. Keep exactly five fewer: 10 - 5 = 5.
+// Seven additional ordinary street pedestrians, separate from route-based spawns.
 const EXTRA_STREET_NPCS=7;
 for(let i=0;i<EXTRA_STREET_NPCS&&routes.length;i++){
  const segment=routes[Math.floor(Math.random()*routes.length)],f=.12+Math.random()*.76;
@@ -263,11 +277,13 @@ for(const t of targets.filter(t=>t.type==='bench'))if(Math.random()<.5){
 // Private-sector poor NPCs use khaki clothing and can trade with the player.
 for(const [bx,bz] of [[12,29],[12,42],[12,55],[12,68],[28,18],[42,43],[58,57]])makeNPC({x:bx,z:bz,exact:true},'poor');
 // More homeless residents cluster around the industrial dump and travel between bins.
-for(const [bx,bz] of [[48,-17],[58,-17],[69,-17],[77,-23],[47,-34],[73,-34],[56,-36],[66,-37],[80,-29],[43,-25],[61,-29],[75,-39]])makeNPC({x:bx,z:bz,exact:true},'bum');
+for(const [bx,bz] of [[46,-33],[59,-34],[71,-33],[79,-27],[45,-23],[68,-18],[78,-36],[52,-39],[63,-39],[75,-40],[43,-28],[82,-31],[57,-16],[70,-16]]){const b=makeNPC({x:bx,z:bz,exact:true},'bum');if(b){b.wander=false;b.dumpResident=true;}}
+// Three addicts frequent the GSK access apron and garage lane.
+for(const [ax,az] of [[15,-53],[42,-53],[76,-53]]){const a=makeNPC({x:ax,z:az,exact:true},'addict');if(a){a.wander=true;a.wanderRepath=0;a.hp=a.maxHp=120;}}
 // Two patrol officers. They roam near the main road and intervene in nearby fights.
 for(const [px,pz] of [[-8,-20],[32,-8]]){const officer=makeNPC({x:px,z:pz,exact:true},'police');if(officer){officer.wander=true;officer.wanderRepath=0;officer.hp=officer.maxHp=100;}}
 // Additional dogs concentrate around the dump and its large containers.
-for(const [dx,dz] of [[52,-24],[64,-25],[72,-31],[57,-39],[79,-35]])makeNPC({x:dx,z:dz,exact:true},'dog');
+for(const [dx,dz] of [[45,-36],[60,-36],[72,-36],[80,-24],[46,-19],[68,-16],[80,-38],[55,-41],[75,-41],[43,-29]]){const dog=makeNPC({x:dx,z:dz,exact:true},'dog');if(dog)dog.wander=false;}
 // Bin residents walk around the bin via waypoints, with pauses between trips.
 for(const n of npcs.filter(n=>n.kind==='dog'||n.kind==='person')){
  const t=targets.filter(t=>t.type==='bin').reduce((best,t)=>!best||Math.hypot(t.x-n.x,t.z-n.z)<Math.hypot(best.x-n.x,best.z-n.z)?t:best,null);
@@ -287,7 +303,14 @@ function startNpcFight(a,b,now){
 function updateRivals(now,dt){
  const officers=npcs.filter(n=>n.kind==='police'&&n.state!=='dead');
  for(const cop of officers){
-  const aggressor=npcs.find(n=>n!==cop&&n.state==='hostile'&&n.fightTarget&&Math.hypot(n.x-cop.x,n.z-cop.z)<8);
+  const addict=npcs.filter(n=>n.kind==='addict'&&n.state!=='dead'&&Math.hypot(n.x-cop.x,n.z-cop.z)<14).sort((a,b)=>Math.hypot(a.x-cop.x,a.z-cop.z)-Math.hypot(b.x-cop.x,b.z-cop.z))[0];
+  if(addict&&cop.fightTarget?.kind!=='addict'&&now>=(cop.addictCheck||0)){
+   cop.addictCheck=now+1200;
+   if(cop.fightTarget){const old=cop.fightTarget;old.fightTarget=null;if(old.state==='hostile')old.state='idle';}
+   if(addict.fightTarget){const old=addict.fightTarget;old.fightTarget=null;if(old.state==='hostile')old.state='idle';}
+   cop.fightTarget=null;addict.fightTarget=null;startNpcFight(cop,addict,now);
+  }
+  const aggressor=cop.fightTarget?.kind==='addict'?null:npcs.find(n=>n!==cop&&n.state==='hostile'&&n.fightTarget&&Math.hypot(n.x-cop.x,n.z-cop.z)<8);
   if(aggressor&&now>=(cop.interveneAt||0)){
    cop.interveneAt=now+5000;const old=aggressor.fightTarget;if(old)old.fightTarget=null;aggressor.fightTarget=null;startNpcFight(cop,aggressor,now);
   }
@@ -300,7 +323,7 @@ function updateRivals(now,dt){
    const choices=pool.filter(t=>t!==b.lastBeggarBin);const t=choices[Math.floor(Math.random()*choices.length)];
    if(t){b.beggarTarget=t;b.destination=t;}
   }
-  if(b.beggarTarget){const t=b.beggarTarget;if(moveNPC(b,t.x+1.6,t.z+1.6,1.0,dt)){b.lastBeggarBin=t;b.beggarTarget=null;b.destination=null;b.beggarRestUntil=now+2500+Math.random()*4500;}}
+  if(b.beggarTarget){const t=b.beggarTarget;const bx=t.type==='dumpbin'?t.x+4.35:t.x+1.6,bz=t.type==='dumpbin'?t.z+2.35:t.z+1.6;if(moveNPC(b,bx,bz,1.0,dt)){b.lastBeggarBin=t;b.beggarTarget=null;b.destination=null;b.beggarRestUntil=now+2500+Math.random()*4500;}}
  }
  for(let i=0;i<bums.length;i++)for(let j=i+1;j<bums.length;j++){
   const a=bums[i],b=bums[j];if(Math.hypot(a.x-b.x,a.z-b.z)<1.55&&now>(a.meetCheck||0)&&now>(b.meetCheck||0)){
@@ -308,6 +331,11 @@ function updateRivals(now,dt){
   }
  }
  for(const b of bums){if(b.state==='hostile')continue;const passer=npcs.find(n=>n!==b&&['street','bench','person','poor'].includes(n.kind)&&n.state!=='dead'&&n.state!=='hostile'&&Math.hypot(n.x-b.x,n.z-b.z)<1.45);if(passer&&now>(b.passerCheck||0)){b.passerCheck=now+10000;if(Math.random()<.10*(luckActive(now)?.7:1))startNpcFight(b,passer,now);}}
+ // Addicts occasionally provoke nearby NPCs; they do not initiate attacks on the player.
+ for(const a of npcs.filter(n=>n.kind==='addict'&&n.state!=='dead'&&n.state!=='hostile')){
+  const victim=npcs.find(v=>v!==a&&v.state!=='dead'&&v.state!=='hostile'&&v.kind!=='police'&&Math.hypot(v.x-a.x,v.z-a.z)<1.8);
+  if(victim&&now>=(a.provokeCheck||0)){a.provokeCheck=now+9000;if(Math.random()<.10)startNpcFight(a,victim,now);}
+ }
  // Micro-people only attack as a living group of two or three.
  for(const g of microGroups){const alive=g.members.filter(m=>m.state!=='dead'&&m.state!=='flee');if(!g.formed||g.scattered||alive.length<2||alive.length>3)continue;
   const targetsNear=npcs.filter(v=>['bum','poor','person','street','bench','dog'].includes(v.kind)&&v.state!=='dead'&&v.state!=='hostile'&&alive.some(m=>Math.hypot(v.x-m.x,v.z-m.z)<3.7));
@@ -321,9 +349,9 @@ function updateRivals(now,dt){
   if(!dog.patrolGoal&&now>=(dog.patrolPause||0)){
    if(dog.patrolPhase==='away'){
     let roam=null;for(let tries=0;tries<24&&!roam;tries++){const gx=-84+Math.random()*168,gz=-82+Math.random()*164;if(spawnSafe(gx,gz)&&!blockedNPC(gx,gz))roam={x:gx,z:gz};}
-    dog.patrolGoal=roam||{x:home.x,z:home.z};
+    dog.patrolGoal=roam||{x:home.x+(home.type==='dumpbin'?4.4:0),z:home.z+(home.type==='dumpbin'?2.4:0)};
    }else{
-    dog.patrolGoal={x:home.x+(Math.random()-.5)*4,z:home.z+(Math.random()-.5)*4};
+    dog.patrolGoal={x:home.x+(home.type==='dumpbin'?4.4:0)+(Math.random()-.5)*2,z:home.z+(home.type==='dumpbin'?2.4:0)+(Math.random()-.5)*2};
    }
    dog.patrolPhase=dog.patrolPhase==='away'?'return':'away';
   }
@@ -338,7 +366,7 @@ function updateRivals(now,dt){
   if(target.state==='dead'){n.fightTarget=null;n.state=n.kind==='micro'?'civilian':'idle';continue;}
   const d=Math.hypot(target.x-n.x,target.z-n.z);
   if(d>1.0)moveNPC(n,target.x,target.z,n.kind==='micro'?1.5:1.25,dt);
-  else if(now>=(n.attackAt||0)){target.hp=Math.max(0,target.hp-(n.kind==='police'?35:n.kind==='micro'?7:n.kind==='dog'?12:10));n.attackAt=now+1250;
+  else if(now>=(n.attackAt||0)){target.hp=Math.max(0,target.hp-(n.kind==='police'?35:n.kind==='micro'?7:n.kind==='dog'?12:n.kind==='addict'?10:10));n.attackAt=now+1250;
    if(target.hp<=0){defeatNPC(target,now,n);n.fightTarget=null;n.state=n.kind==='micro'?'civilian':'idle';}
   }
  }
@@ -432,7 +460,7 @@ function vehicleBlocked(car,nextZ){
 }
 function carBlocked(a,b){return traffic.some(t=>Math.abs(a-t.x)<1.85+.28&&Math.abs(b-t.z)<.83+.28)||parkedCars.some(t=>Math.abs(a-t.mesh.position.x)<.83+.28&&Math.abs(b-t.mesh.position.z)<1.85+.28);}
 // Give civilians independent cross-district routes. They periodically choose a new safe destination.
-for(const n of npcs){if(!n.seated&&n.kind!=='bum'){n.wander=true;n.wanderGoal=null;n.wanderRepath=0;}}
+for(const n of npcs){if(!n.seated&&!['bum','dog'].includes(n.kind)){n.wander=true;n.wanderGoal=null;n.wanderRepath=0;}}
 function moveNPC(n,tx,tz,speed,dt){
  if(blockedNPC(n.x,n.z)){let found=false;for(let r=.25;r<=5&&!found;r+=.25)for(let i=0;i<16;i++){const a=i*Math.PI/8,xx=n.x+Math.cos(a)*r,zz=n.z+Math.sin(a)*r;if(Math.abs(xx)<88&&Math.abs(zz)<88&&!blockedNPC(xx,zz)&&!carBlocked(xx,zz)){n.x=xx;n.z=zz;found=true;break;}}if(!found)return false;}
 
@@ -479,7 +507,7 @@ function updateNPC(now,dt){
   if(n.binWay.length&&moveNPC(n,n.binWay[0].x,n.binWay[0].z,.8,dt))n.binWay.shift();
  }
  let d=Math.hypot(x-n.x,z-n.z);
- if(n.state==='idle'&&d<5&&!n.inside){n.inside=true;if((n.kind==='dog'||n.kind==='bum')&&Math.random()<.5*(luckActive(now)?.7:1)){n.state='hostile';n.lastHit=now;notify(n.kind==='dog'?'Собака нападает!':'Бомж нападает!');}else if(!['beggar','poor','bum','dog','police'].includes(n.kind)&&Math.random()<(n.garage?.5:.5)*(luckActive(now)?.7:1)){n.state='hostile';n.lastHit=now;notify('На тебя напали!');}else if(n.kind==='person'||n.kind==='poor'||n.kind==='bum'){n.state='peaceful';notify('Можно торговать');}}
+ if(n.state==='idle'&&d<5&&!n.inside){n.inside=true;if((n.kind==='dog'||n.kind==='bum')&&Math.random()<.5*(luckActive(now)?.7:1)){n.state='hostile';n.lastHit=now;notify(n.kind==='dog'?'Собака нападает!':'Бомж нападает!');}else if(!['beggar','poor','bum','dog','police','addict'].includes(n.kind)&&Math.random()<(n.garage?.5:.5)*(luckActive(now)?.7:1)){n.state='hostile';n.lastHit=now;notify('На тебя напали!');}else if(n.kind==='person'||n.kind==='poor'||n.kind==='bum'){n.state='peaceful';notify('Можно торговать');}}
  if(d>6)n.inside=false;
  if(n.state==='hostile'&&hp>0&&!n.fightTarget){if(n.lastHit===undefined)n.lastHit=now;if(now>=tripUntil&&d>3&&now-n.lastHit>20000){n.state=(n.kind==='person'||n.kind==='poor'||n.kind==='bum')?'peaceful':(n.kind==='street'||n.kind==='bench'||n.kind==='micro'?'civilian':'idle');n.inside=true;}else if(d>1.15){moveNPC(n,x,z,1.6,dt);}
  else if(now>=n.attackAt){if(now>=tripUntil)hp=Math.max(0,hp-(n.kind==='dog'?20:n.kind==='micro'?5:10)*(now<beerUntil?.5:1)*(outfit?.9:1));n.attackAt=now+1500;notify(hp?'Получен урон':'Персонаж повержен. Обнови страницу для перезапуска.');}
@@ -493,11 +521,11 @@ function updateNPC(now,dt){
 }
 // Save persistent inventory and position locally; storage may be unavailable.
 const saveKey='medny-dvor-save-059';
-function saveGame(){try{localStorage.setItem(saveKey,JSON.stringify({x,z,yaw,pitch,hp,stamina,copper,money,boots,outfit,bag,slots,level,xp,points,upHP,upSt,upPower}));}catch(e){}}
+function saveGame(){try{localStorage.setItem(saveKey,JSON.stringify({x,z,yaw,pitch,hp,stamina,copper,money,boots,outfit,bag,slots,level,xp,points,upHP,upSt,upPower,ascension}));}catch(e){}}
 function loadGame(){try{const v=JSON.parse(localStorage.getItem(saveKey));if(!v||typeof v!=='object')return;
  const num=(a,lo,hi,f)=>Number.isFinite(a)&&a>=lo&&a<=hi?a:f;
  if(Number.isFinite(v.x)&&Number.isFinite(v.z)&&!blocked(v.x,v.z)&&!carBlocked(v.x,v.z)){x=v.x;z=v.z;}
- level=Math.floor(num(v.level,1,10000,1));xp=num(v.xp,0,1e9,0);points=Math.floor(num(v.points,0,10000,0));upHP=Math.floor(num(v.upHP,0,1000,0));upSt=Math.floor(num(v.upSt,0,1000,0));upPower=Math.floor(num(v.upPower,0,1000,0));
+ level=Math.floor(num(v.level,1,10000,1));xp=num(v.xp,0,1e9,0);points=Math.floor(num(v.points,0,10000,0));upHP=Math.floor(num(v.upHP,0,1000,0));upSt=Math.floor(num(v.upSt,0,1000,0));upPower=Math.floor(num(v.upPower,0,1000,0));ascension=Math.floor(num(v.ascension,0,100,0));
  yaw=num(v.yaw,-1e6,1e6,0);pitch=num(v.pitch,-1.3,1.3,0);hp=num(v.hp,1,maxHP(),100);stamina=num(v.stamina,0,maxSt(),100);copper=num(v.copper,0,1e9,0);money=num(v.money,0,1e9,0);boots=v.boots===true;outfit=v.outfit===true;
  for(const k of Object.keys(bag))bag[k]=Math.floor(num(v.bag?.[k],0,1e6,0));
  if(Array.isArray(v.slots))for(let i=0;i<3;i++)slots[i]=Object.hasOwn(items,v.slots[i])&&bag[v.slots[i]]?v.slots[i]:null;
@@ -515,4 +543,4 @@ let speed=(run?7.2:3.5)*(boots?1.2:1);let dx=(Math.cos(yaw)*a+Math.sin(yaw)*b)*s
 for(const g of microGroups)if(!g.formed&&g.members.length&&g.members.every(n=>n.gathered||n.state==='dead'))g.formed=true;updateRivals(now,dt);updateNPC(now,dt);updateLoot(now);if(hp<=0&&!deadShown){deadShown=true;$('death').hidden=false;$('bagpanel').hidden=true;$('tradepanel').hidden=true;}if(hp>0&&now-lastSave>5000){saveGame();lastSave=now;}kickView.visible=now<kickUntil;if(kickView.visible){const t=(kickUntil-now)/450;kickView.position.set(0,-.18*(1-Math.sin(t*Math.PI)), -.24*Math.sin(t*Math.PI));}camera.position.set(x,1.65,z);camera.rotation.set(pitch,yaw,0,'YXZ');current=null;let best=2.7;for(const t of targets){let vx=t.x-x,vz=t.z-z,d=Math.hypot(vx,vz);if(d<best&&(['store','beerstore','clothesstore','pharmacy'].includes(t.type)||(-Math.sin(yaw)*vx-Math.cos(yaw)*vz)/Math.max(d,.01)>.75)){current=t;best=d}}const poor=npcs.find(n=>n.kind==='poor'&&n.state!=='dead'&&Math.hypot(n.x-x,n.z-z)<2.7);
  if(poor)current={type:'poor',npc:poor};
  const bum=npcs.find(n=>n.kind==='bum'&&n.state!=='dead'&&Math.hypot(n.x-x,n.z-z)<2.7);
- if(bum&&!poor)current={type:'bum',npc:bum};const trader=npcs.find(n=>(n.kind==='person'||n.kind==='bum')&&n.state!=='dead'&&!n.tradeClosed&&Math.hypot(n.x-x,n.z-z)<2.7&&(-Math.sin(yaw)*(n.x-x)-Math.cos(yaw)*(n.z-z))/Math.max(.01,Math.hypot(n.x-x,n.z-z))>.65);if(trader&&!poor&&!bum)current={type:'trader',npc:trader};const cigaretteGiver=npcs.find(n=>['street','bench'].includes(n.kind)&&n.state!=='dead'&&Math.hypot(n.x-x,n.z-z)<2.5&&(-Math.sin(yaw)*(n.x-x)-Math.cos(yaw)*(n.z-z))/Math.max(.01,Math.hypot(n.x-x,n.z-z))>.55);if(cigaretteGiver&&!poor&&!bum&&!trader)current={type:'askcig',npc:cigaretteGiver};for(const p of pickups){if(p.taken)continue;const d=Math.hypot(p.x-x,p.z-z);}for(const n of npcs){if(n.kind==='micro'&&n.state==='civilian'&&!n.robbed&&Math.hypot(n.x-x,n.z-z)<2){current={type:'micro',npc:n};break;}}if(!$('tradepanel').hidden){const n=activeTrader;if(!n||n.state==='dead'||Math.hypot(n.x-x,n.z-z)>3.5){$('tradepanel').hidden=true;activeTrader=null;notify('Торг прерван');}}else activeTrader=null;const shopType=['store','beerstore','clothesstore','pharmacy'].includes(current?.type)?current.type:null;if(shopType&&lastShopZone!==shopType){openBag(shopType==='clothesstore'?'clothes':shopType==='pharmacy'?'pharmacy':true);lastShopZone=shopType;}if(!shopType){if(lastShopZone&&shopOpen){$('bagpanel').hidden=true;shopOpen=false;}$('shopitems').hidden=true;lastShopZone=null;}$('interact').textContent=current?.type==='pickup'?'Подобрать':current?.type==='askcig'?'Попросить сигарету':current?.type==='micro'?'Ограбить':['trader','poor','bum'].includes(current?.type)?'Торг':current?.type==='bench'?'Осмотреть':['bin','smallbin','dumpbin','shed','garage'].includes(current?.type)?(current.searched?'Уже обыскано':'Обыскать'):current?.type==='buyer'?'Продать медь':current?.type==='store'||current?.type==='beerstore'?'Пиво и энергетики':current?.type==='clothesstore'?'Одежда и берцы':current?.type==='pharmacy'?'Аптека' :'Действие';action.hidden=true;action.textContent=current?.type==='buyer'?'Продать медь':current?.type==='store'||current?.type==='beerstore'?'Открыть магазин':current?.type==='clothesstore'?'Открыть одежду':current?.searched?'Уже обыскано':'Обыскать';updateHUD(now);if(now-diag>1000){diag=now;hint.textContent='v0.6.20 · Нажми на полосы здоровья, чтобы открыть инвентарь';}canvas.style.filter=now<tripUntil?`hue-rotate(${Math.round(100+65*Math.sin(now/700))}deg) saturate(2.1) contrast(1.15)`:'none';renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
+ if(bum&&!poor)current={type:'bum',npc:bum};const trader=npcs.find(n=>(n.kind==='person'||n.kind==='bum')&&n.state!=='dead'&&!n.tradeClosed&&Math.hypot(n.x-x,n.z-z)<2.7&&(-Math.sin(yaw)*(n.x-x)-Math.cos(yaw)*(n.z-z))/Math.max(.01,Math.hypot(n.x-x,n.z-z))>.65);if(trader&&!poor&&!bum)current={type:'trader',npc:trader};const cigaretteGiver=npcs.find(n=>['street','bench'].includes(n.kind)&&n.state!=='dead'&&Math.hypot(n.x-x,n.z-z)<2.5&&(-Math.sin(yaw)*(n.x-x)-Math.cos(yaw)*(n.z-z))/Math.max(.01,Math.hypot(n.x-x,n.z-z))>.55);if(cigaretteGiver&&!poor&&!bum&&!trader)current={type:'askcig',npc:cigaretteGiver};for(const p of pickups){if(p.taken)continue;const d=Math.hypot(p.x-x,p.z-z);}for(const n of npcs){if(n.kind==='micro'&&n.state==='civilian'&&!n.robbed&&Math.hypot(n.x-x,n.z-z)<2){current={type:'micro',npc:n};break;}}if(!$('tradepanel').hidden){const n=activeTrader;if(!n||n.state==='dead'||Math.hypot(n.x-x,n.z-z)>3.5){$('tradepanel').hidden=true;activeTrader=null;notify('Торг прерван');}}else activeTrader=null;const shopType=['store','beerstore','clothesstore','pharmacy'].includes(current?.type)?current.type:null;if(shopType&&lastShopZone!==shopType){openBag(shopType==='clothesstore'?'clothes':shopType==='pharmacy'?'pharmacy':true);lastShopZone=shopType;}if(!shopType){if(lastShopZone&&shopOpen){$('bagpanel').hidden=true;shopOpen=false;}$('shopitems').hidden=true;lastShopZone=null;}$('interact').textContent=current?.type==='pickup'?'Подобрать':current?.type==='askcig'?'Попросить сигарету':current?.type==='micro'?'Ограбить':['trader','poor','bum'].includes(current?.type)?'Торг':current?.type==='bench'?'Осмотреть':['bin','smallbin','dumpbin','shed','garage'].includes(current?.type)?(current.searched?'Уже обыскано':'Обыскать'):current?.type==='buyer'?'Продать медь':current?.type==='store'||current?.type==='beerstore'?'Пиво и энергетики':current?.type==='clothesstore'?'Одежда и берцы':current?.type==='pharmacy'?'Аптека' :'Действие';action.hidden=true;action.textContent=current?.type==='buyer'?'Продать медь':current?.type==='store'||current?.type==='beerstore'?'Открыть магазин':current?.type==='clothesstore'?'Открыть одежду':current?.searched?'Уже обыскано':'Обыскать';updateHUD(now);if(now-diag>1000){diag=now;hint.textContent='v0.6.21 · Нажми на полосы здоровья, чтобы открыть инвентарь';}canvas.style.filter=now<tripUntil?`hue-rotate(${Math.round(100+65*Math.sin(now/700))}deg) saturate(2.1) contrast(1.15)`:'none';renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
