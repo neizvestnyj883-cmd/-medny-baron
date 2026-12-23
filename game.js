@@ -1,5 +1,5 @@
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-import {buildWorld} from './world.js?v=062';
+import {buildWorld} from './world.js?v=063';
 const canvas=document.querySelector('#scene'), joy=document.querySelector('#joy'), knob=joy.querySelector('i'), action=document.querySelector('#action'), hint=document.querySelector('#hint');
 const scene=new T.Scene();scene.background=new T.Color(0xa5b6c0);scene.fog=new T.Fog(0xa5b6c0,55,125);
 const camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.08,220);camera.rotation.order='YXZ';
@@ -34,6 +34,7 @@ if(blocked(x,z)){
 }
 
 const $=id=>document.getElementById(id);
+let tripUntil=0;
 let poisonUntil=0,boots=false,hp=100,stamina=100,copper=0,money=0,lastExertion=-Infinity,lastMeal=-Infinity,sprinting=false,current=null,noticeUntil=0,kickUntil=0,energyUntil=0,beerUntil=0;
 const items={expired:{name:'Просрочка',icon:'🥫'},energy:{name:'Энергетик',icon:'⚡'},beer:{name:'Пиво',icon:'🍺'},shawarma:{name:'Шаурма',icon:'🌯'},lyrica:{name:'Лирика',icon:'💊'}};
 const bag={expired:0,energy:0,beer:0,shawarma:0,lyrica:0},slots=[null,null,null];let selected=null,shopOpen=false;
@@ -52,7 +53,7 @@ function useItem(k){const now=performance.now();if(!bag[k]||now-lastMeal<20000||
  if((k==='expired'||k==='shawarma')&&hp>=100){notify('Здоровье полное');return;}
  bag[k]--;if(!bag[k])for(let i=0;i<3;i++)if(slots[i]===k)slots[i]=null;
  lastMeal=now;
- if(k==='lyrica'){poisonUntil=now+30000;stamina=Math.min(stamina,40);notify('Лирика: выносливость ограничена на 30 секунд');}
+ if(k==='lyrica'){tripUntil=now+30000;notify('Лирика: визуальный эффект на 30 секунд');}
  if(k==='energy'){energyUntil=now+120000;notify('Энергетик: выносливость не расходуется 2 минуты');}
  if(k==='beer'){beerUntil=now+60000;notify('Пиво: защита 50% на минуту');}
  if(k==='expired'||k==='shawarma'){hp=Math.min(100,hp+(k==='expired'?20:40));const poison=Math.random()<(k==='expired'?.4:.2);if(poison){poisonUntil=now+30000;stamina=Math.min(stamina,40);}notify(poison?'Отравление: максимум выносливости 40 на 30 секунд':'Здоровье восстановлено');}
@@ -95,6 +96,7 @@ function openTrade(n){
  activeTrader=n;$('bagpanel').hidden=true;$('tradepanel').hidden=false;
  const list=$('tradeitems');list.replaceChildren();
  $('tradeinfo').textContent=`Медь: ${copper} г. Цены в граммах меди.`;
+ const sell=document.createElement('button');sell.textContent='Продать лирику · 500 ₽';sell.disabled=!bag.lyrica;sell.onclick=()=>{if(!bag.lyrica||n.state!=='peaceful'||n.tradeClosed)return;if(Math.random()<n.refusal){n.tradeClosed=true;$('tradepanel').hidden=true;notify('Торговец отказался');return;}bag.lyrica--;if(!bag.lyrica)for(let i=0;i<3;i++)if(slots[i]==='lyrica')slots[i]=null;money+=500;n.refusal=Math.min(1,n.refusal+.2);renderBag();$('tradepanel').hidden=true;notify('Продано за 500 ₽');};list.append(sell);
  for(const k of ['shawarma','beer','expired']){
   const b=document.createElement('button');const price=n.prices[k];
   b.textContent=`${items[k].icon} ${items[k].name} · ${price} г`;b.disabled=!bag[k];
@@ -123,7 +125,7 @@ function makeNPC(t,kind){
  const pants=new T.MeshLambertMaterial({color:0x343b42});
  const shoe=new T.MeshLambertMaterial({color:0x282925});
  if(kind==='dog'){part(.45,.4,.85,0,.52,0);part(.4,.4,.4,0,.75,-.43);for(const a of [-.15,.15])for(const b of [-.28,.28])limb(a,.39,b,.12,.35,.12,mat,a*b>0?0:Math.PI);}
- else {part(.52,.75,.32,0,1.05,0,mesh,cloth);part(.32,.32,.32,0,1.59,0,mesh,skin);part(.34,.1,.34,0,1.76,0,mesh,pants);for(const a of [-.15,.15]){limb(a,.72,0,.19,.68,.25,pants,a<0?0:Math.PI);part(.2,.12,.32,a,.06,-.035,mesh,shoe);}for(const a of [-.34,.34]){limb(a,1.35,0,.16,.65,.23,cloth,a<0?Math.PI:0);part(.13,.16,.16,a,.66,0,mesh,skin);}part(.3,.08,.08,0,1.43,-.19,mesh,pants);part(.48,.08,.33,0,.73,0,mesh,shoe);part(.22,.2,.08,0,1.1,.19,mesh,pants);}
+ else {part(.52,.75,.32,0,1.05,0,mesh,cloth);part(.32,.32,.32,0,1.59,0,mesh,skin);part(.34,.1,.34,0,1.76,0,mesh,pants);for(const a of [-.15,.15]){limb(a,.72,0,.19,.34,.25,pants,a<0?0:Math.PI);const foot=part(.2,.12,.32,0,-.66,-.035,limbs[limbs.length-1].joint,shoe);limbs[limbs.length-1].foot=foot;const leg=limbs[limbs.length-1].joint;const knee=new T.Group();knee.position.y=-.34;leg.add(knee);part(.18,.34,.23,0,-.17,0,knee,pants);knee.add(foot);foot.position.set(0,-.32,-.035);limbs[limbs.length-1].knee=knee;}for(const a of [-.34,.34]){limb(a,1.35,0,.16,.65,.23,cloth,a<0?Math.PI:0);part(.13,.16,.16,a,.66,0,mesh,skin);}part(.3,.08,.08,0,1.43,-.19,mesh,pants);part(.48,.08,.33,0,.73,0,mesh,shoe);}
  const n={kind,mesh,limbs,walkPhase:Math.random()*6.28,prevX:0,prevZ:0,x:t.x+(t.exact?0:1.7),z:t.z+(t.exact?0:1.2),hp:kind==='dog'?40:(kind==='micro'?50:(kind==='street'||kind==='bench'?100:80)),state:(kind==='street'||kind==='bench'||kind==='micro')?'civilian':'idle',inside:false,attackAt:0,refusal:.2,prices:{shawarma:600+Math.floor(Math.random()*201)-100,beer:400+Math.floor(Math.random()*201)-100,expired:200+Math.floor(Math.random()*201)-100}};if(blocked(n.x,n.z)||!spawnSafe(n.x,n.z)){
   const sx=n.x,sz=n.z;let found=false;
   for(let r=.5;r<=8&&!found;r+=.5)for(let a=0;a<16;a++){
@@ -131,7 +133,7 @@ function makeNPC(t,kind){
    if(spawnSafe(xx,zz)){n.x=xx;n.z=zz;found=true;break;}
   }
   if(!found)return null;
- }mesh.position.set(n.x,0,n.z);scene.add(mesh);npcs.push(n);return n;
+ }if(kind==='bench'){n.x=t.x;n.z=t.z;}if(kind==='micro')mesh.scale.setScalar(.68);mesh.position.set(n.x,0,n.z);scene.add(mesh);npcs.push(n);return n;
 }
 targets.filter(t=>t.type==='bin').forEach(t=>{
  if(Math.random()>=.8)return;
@@ -148,7 +150,7 @@ for(const segment of footpaths){
   n.route=segment;n.forward=Math.random()<.5;n.waitUntil=0;
 }
 for(const t of targets.filter(t=>t.type==='bench'))if(Math.random()<.5){
- const n=makeNPC({x:t.x,z:t.z-.5,exact:true},'bench');if(n)n.seated=true;n.mesh.rotation.y=0;
+ const n=makeNPC({x:t.x,z:t.z,exact:true},'bench');if(n){n.seated=true;n.seatX=t.x;n.seatZ=t.z;n.mesh.rotation.y=0;}
 }
 // Bin residents walk around the bin via waypoints, with pauses between trips.
 for(const n of npcs.filter(n=>n.kind==='dog'||n.kind==='person')){
@@ -190,12 +192,23 @@ for(let i=0;i<3;i++){const bx=-48+i*39;for(let j=0;j<3;j++){const gx=bx-9+j*3.1,
  for(const item of ['beer','lyrica'])if(Math.random()<.2)pickup(gx,gz+3,item);
  if(Math.random()<.4){const n=makeNPC({x:gx,z:gz+3,exact:true},'garage');if(n){n.state='idle';n.garage=true;n.inside=false;}}
 }}
-// Micro groups share a retreat state when a member is defeated.
-for(let i=0;i<3;i++){const bx=-48+i*39;const group=[];for(let j=0;j<2+(i%2);j++){const n=makeNPC({x:bx+5+j*.8,z:8,exact:true},'micro');if(n)group.push(n);}for(const n of group)n.group=group;}
+// Small pedestrians start separately, then gather near a shared waypoint.
+const microGroups=[];
+const routes=footpaths.filter(r=>spawnSafe(r.x,r.z)&&spawnSafe(r.tx,r.tz)&&Math.hypot(r.tx-r.x,r.tz-r.z)>2);
+for(let i=0;i<3&&routes.length;i++){
+ const group=[], anchor=routes[(i*7)%routes.length];
+ const g={members:group,anchor,formed:false};microGroups.push(g);
+ for(let j=0;j<2+(i%2);j++){
+  const r=routes[(i*7+j*3)%routes.length];
+  const n=makeNPC({x:r.x+(r.tx-r.x)*.35,z:r.z+(r.tz-r.z)*.35,exact:true},'micro');
+  if(n){n.route=anchor;n.forward=true;n.group=group;n.microGroup=g;group.push(n);}
+ }
+}
 // Street traffic uses two lanes, with wraparound at the map edges.
 const traffic=[];const carColors=[0x8c5148,0x596d80,0xaaa18b,0x596a57,0x78667c];
 const carBox=(parent,w,h,d,x,y,z,c)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color:c,flatShading:true}));m.position.set(x,y,z);parent.add(m);};
 for(let i=0;i<8;i++){const m=new T.Group(),c=carColors[i%carColors.length];carBox(m,1.65,.55,3.7,0,.58,0,c);carBox(m,1.4,.65,1.9,0,1.12,-.1,c);carBox(m,1.25,.4,.06,0,1.15,-1.08,0x354851);carBox(m,1.25,.4,.06,0,1.15,.88,0x354851);for(const a of [-.84,.84])for(const b of [-1.15,1.15])carBox(m,.2,.45,.55,a,.32,b,0x252828);const dir=i%2?1:-1;const t={mesh:m,x:-65+i*18,z:dir*2.1,dir,speed:4+(i%3)*.7};m.rotation.y=dir>0?-Math.PI/2:Math.PI/2;scene.add(m);traffic.push(t);}
+function carBlocked(a,b){return traffic.some(t=>Math.abs(a-t.x)<1.85+.28&&Math.abs(b-t.z)<.83+.28);}
 function moveNPC(n,tx,tz,speed,dt){
  const dx=tx-n.x,dz=tz-n.z,d=Math.hypot(dx,dz);if(d<.08)return true;
  const step=Math.min(d,speed*dt),ux=dx/d,uz=dz/d;
@@ -208,9 +221,10 @@ function moveNPC(n,tx,tz,speed,dt){
 function updateNPC(now,dt){
  for(const n of npcs){if(n.state==='dead')continue;
  if(n.state==='flee'){const d=Math.hypot(n.x-x,n.z-z)||1;moveNPC(n,n.x+(n.x-x)/d*5,n.z+(n.z-z)/d*5,2.4,dt);if(now>n.fleeUntil)n.state='civilian';}
- if(n.kind==='micro'&&n.state==='civilian'&&Math.hypot(x-n.x,z-n.z)<4&&!n.alerted){n.alerted=true;if(Math.random()<.8){n.state='hostile';n.attackAt=now+700;n.lastSeen=now;}}
+ if(n.kind==='micro'&&n.microGroup?.formed&&n.state==='civilian'&&Math.hypot(x-n.x,z-n.z)<4&&!n.alerted){n.alerted=true;if(Math.random()<.8){n.state='hostile';n.attackAt=now+700;n.lastSeen=now;}}
  if(n.kind==='micro'&&Math.hypot(x-n.x,z-n.z)>7)n.alerted=false;
- if(n.state==='civilian'&&n.route){
+ if(n.kind==='micro'&&n.state==='civilian'&&n.microGroup&&!n.microGroup.formed){const g=n.microGroup;const a=g.anchor;if(moveNPC(n,a.x,a.z,1.1,dt))n.gathered=true;}
+ if(n.state==='civilian'&&n.route&&(n.kind!=='micro'||n.microGroup?.formed)){
   if(now>=n.waitUntil){const r=n.route;const tx=n.forward?r.tx:r.x,tz=n.forward?r.tz:r.z;
    if(moveNPC(n,tx,tz,1.15,dt)){n.forward=!n.forward;n.waitUntil=now+500+Math.random()*1200;}}
  }
@@ -230,8 +244,8 @@ function updateNPC(now,dt){
  }
  const moving=Math.hypot(n.x-n.prevX,n.z-n.prevZ)>.0001;
  n.walkPhase+=dt*(n.state==='hostile'?12:8);
- for(const {joint,phase} of n.limbs){const target=n.seated&&n.state==='civilian'&&!moving&&joint.position.y<1 ? -1.35 : (moving?Math.sin(n.walkPhase+phase)*.55:0);joint.rotation.x+=(target-joint.rotation.x)*Math.min(1,dt*12);}
- n.prevX=n.x;n.prevZ=n.z;n.mesh.position.set(n.x,n.seated&&n.state==='civilian'?-.16:0,n.z);
+ for(const {joint,phase} of n.limbs){const target=n.seated&&n.state==='civilian'&&!moving&&joint.position.y<1 ? 1.48 : (moving?Math.sin(n.walkPhase+phase)*.55:0);joint.rotation.x+=(target-joint.rotation.x)*Math.min(1,dt*12);const limb=n.limbs.find(l=>l.joint===joint);if(limb?.knee){const bend=n.seated&&n.state==='civilian'&&!moving?-1.48:0;limb.knee.rotation.x+=(bend-limb.knee.rotation.x)*Math.min(1,dt*12);}}
+ n.prevX=n.x;n.prevZ=n.z;n.mesh.position.set(n.x,n.seated&&n.state==='civilian'?-.12:0,n.z);
  }
 }
 // Save persistent inventory and position locally; storage may be unavailable.
@@ -247,10 +261,10 @@ function loadGame(){try{const v=JSON.parse(localStorage.getItem(saveKey));if(!v|
 loadGame();renderBag();
 let lastSave=0,deadShown=false;
 addEventListener('pagehide',saveGame);
-function respawn(){x=15;z=8;if(blocked(x,z)){for(let r=1;r<20;r++){if(!blocked(15+r,8)){x=15+r;break;}}}hp=100;stamina=100;poisonUntil=energyUntil=beerUntil=0;lastExertion=-Infinity;deadShown=false;$('death').hidden=true;saveGame();notify('Ты снова в игре');}
+function respawn(){x=15;z=8;if(blocked(x,z)){for(let r=1;r<20;r++){if(!blocked(15+r,8)){x=15+r;break;}}}hp=100;stamina=100;poisonUntil=energyUntil=beerUntil=tripUntil=0;lastExertion=-Infinity;deadShown=false;$('death').hidden=true;saveGame();notify('Ты снова в игре');}
 $('respawn').onclick=respawn;
 let last=performance.now(),diag=0;function frame(now){let dt=Math.min((now-last)/1000,.1);last=now;let a=moveX+(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),b=moveY+(keys.has('KeyS')?1:0)-(keys.has('KeyW')?1:0);let n=Math.max(1,Math.hypot(a,b));a/=n;b/=n;let moving=Math.hypot(a,b)>.05,run=moving&&(sprinting||keys.has('ShiftLeft')||keys.has('ShiftRight'))&&(stamina>0||now<energyUntil);
 const staminaMax=now<poisonUntil?40:100;stamina=Math.min(stamina,staminaMax);
 if(run){if(now>=energyUntil)stamina=Math.max(0,stamina-18*dt);lastExertion=now;}else if(now-lastExertion>=3000){stamina=Math.min(staminaMax,stamina+15*dt);}
-let speed=(run?5.8:3.5)*(boots?1.2:1);let dx=(Math.cos(yaw)*a+Math.sin(yaw)*b)*speed*dt,dz=(-Math.sin(yaw)*a+Math.cos(yaw)*b)*speed*dt;if(hp>0){if(!blocked(x+dx,z))x+=dx;if(!blocked(x,z+dz))z+=dz;}for(const t of traffic){t.x+=t.dir*t.speed*dt;if(t.x>72)t.x=-72;if(t.x< -72)t.x=72;t.mesh.position.set(t.x,0,t.z);}
-updateRivals(now,dt);updateNPC(now,dt);if(hp<=0&&!deadShown){deadShown=true;$('death').hidden=false;$('bagpanel').hidden=true;$('tradepanel').hidden=true;}if(hp>0&&now-lastSave>5000){saveGame();lastSave=now;}kickView.visible=now<kickUntil;if(kickView.visible){const t=(kickUntil-now)/450;kickView.position.set(0,-.18*(1-Math.sin(t*Math.PI)), -.24*Math.sin(t*Math.PI));}camera.position.set(x,1.65,z);camera.rotation.set(pitch,yaw,0,'YXZ');current=null;let best=2.7;for(const t of targets){let vx=t.x-x,vz=t.z-z,d=Math.hypot(vx,vz);if(d<best&&(-Math.sin(yaw)*vx-Math.cos(yaw)*vz)/Math.max(d,.01)>.75){current=t;best=d}}const trader=npcs.find(n=>n.kind==='person'&&n.state==='peaceful'&&!n.tradeClosed&&Math.hypot(n.x-x,n.z-z)<2.7&&(-Math.sin(yaw)*(n.x-x)-Math.cos(yaw)*(n.z-z))/Math.max(.01,Math.hypot(n.x-x,n.z-z))>.65);if(trader)current={type:'trader',npc:trader};for(const p of pickups){if(p.taken)continue;const d=Math.hypot(p.x-x,p.z-z);if(d<best&&d<2.2){current=p;best=d;}}for(const n of npcs){if(n.kind==='micro'&&n.state==='civilian'&&!n.robbed&&Math.hypot(n.x-x,n.z-z)<2){current={type:'micro',npc:n};break;}}if(!$('tradepanel').hidden){const n=activeTrader;if(!n||n.state!=='peaceful'||Math.hypot(n.x-x,n.z-z)>3.5){$('tradepanel').hidden=true;notify('Торг прерван');}}$('interact').textContent=current?.type==='pickup'?'Подобрать':current?.type==='micro'?'Ограбить':current?.type==='trader'?'Торг':current?.type==='bench'?'Осмотреть':current?.type==='bin'?'Обыскать':current?.type==='buyer'?'Продать медь':current?.type==='store'?'Магазин':'Пинок';action.hidden=true;$('kick').hidden=false;action.textContent=current?.type==='buyer'?'Продать медь':current?.type==='store'?(boots?'Берцы куплены':'Купить берцы · 2000 ₽'):current?.nextSearch>now?`Бак: ${Math.ceil((current.nextSearch-now)/1000)} с`:'Обыскать';updateHUD(now);if(now-diag>300){diag=now;hint.textContent=`v0.6.2 · X ${x.toFixed(1)} Z ${z.toFixed(1)} · джойстик ${Math.hypot(moveX,moveY).toFixed(1)} · ${blocked(x,z)?'внутри объекта':'свободно'}`;}renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
+let speed=(run?5.8:3.5)*(boots?1.2:1);let dx=(Math.cos(yaw)*a+Math.sin(yaw)*b)*speed*dt,dz=(-Math.sin(yaw)*a+Math.cos(yaw)*b)*speed*dt;if(hp>0){const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.2));for(let i=0;i<steps;i++){const nx=x+dx/steps,nz=z+dz/steps;if(!blocked(nx,z)&&!carBlocked(nx,z))x=nx;if(!blocked(x,nz)&&!carBlocked(x,nz))z=nz;}}for(const t of traffic){t.x+=t.dir*t.speed*dt;if(t.x>72)t.x=-72;if(t.x< -72)t.x=72;t.mesh.position.set(t.x,0,t.z);if(hp>0&&carBlocked(x,z)){const side=z>=t.z?1:-1;const nz=t.z+side*1.14;if(!blocked(x,nz)&&!carBlocked(x,nz))z=nz;}}
+for(const g of microGroups)if(!g.formed&&g.members.length&&g.members.every(n=>n.gathered||n.state==='dead'))g.formed=true;updateRivals(now,dt);updateNPC(now,dt);if(hp<=0&&!deadShown){deadShown=true;$('death').hidden=false;$('bagpanel').hidden=true;$('tradepanel').hidden=true;}if(hp>0&&now-lastSave>5000){saveGame();lastSave=now;}kickView.visible=now<kickUntil;if(kickView.visible){const t=(kickUntil-now)/450;kickView.position.set(0,-.18*(1-Math.sin(t*Math.PI)), -.24*Math.sin(t*Math.PI));}camera.position.set(x,1.65,z);camera.rotation.set(pitch,yaw,0,'YXZ');current=null;let best=2.7;for(const t of targets){let vx=t.x-x,vz=t.z-z,d=Math.hypot(vx,vz);if(d<best&&(-Math.sin(yaw)*vx-Math.cos(yaw)*vz)/Math.max(d,.01)>.75){current=t;best=d}}const trader=npcs.find(n=>n.kind==='person'&&n.state==='peaceful'&&!n.tradeClosed&&Math.hypot(n.x-x,n.z-z)<2.7&&(-Math.sin(yaw)*(n.x-x)-Math.cos(yaw)*(n.z-z))/Math.max(.01,Math.hypot(n.x-x,n.z-z))>.65);if(trader)current={type:'trader',npc:trader};for(const p of pickups){if(p.taken)continue;const d=Math.hypot(p.x-x,p.z-z);if(d<best&&d<2.2){current=p;best=d;}}for(const n of npcs){if(n.kind==='micro'&&n.state==='civilian'&&!n.robbed&&Math.hypot(n.x-x,n.z-z)<2){current={type:'micro',npc:n};break;}}if(!$('tradepanel').hidden){const n=activeTrader;if(!n||n.state!=='peaceful'||Math.hypot(n.x-x,n.z-z)>3.5){$('tradepanel').hidden=true;notify('Торг прерван');}}$('interact').textContent=current?.type==='pickup'?'Подобрать':current?.type==='micro'?'Ограбить':current?.type==='trader'?'Торг':current?.type==='bench'?'Осмотреть':current?.type==='bin'?'Обыскать':current?.type==='buyer'?'Продать медь':current?.type==='store'?'Магазин':'Пинок';action.hidden=true;$('kick').hidden=false;action.textContent=current?.type==='buyer'?'Продать медь':current?.type==='store'?(boots?'Берцы куплены':'Купить берцы · 2000 ₽'):current?.nextSearch>now?`Бак: ${Math.ceil((current.nextSearch-now)/1000)} с`:'Обыскать';updateHUD(now);if(now-diag>300){diag=now;hint.textContent=`v0.6.3 · X ${x.toFixed(1)} Z ${z.toFixed(1)} · джойстик ${Math.hypot(moveX,moveY).toFixed(1)} · ${blocked(x,z)?'внутри объекта':'свободно'}`;}canvas.style.filter=now<tripUntil?`hue-rotate(${Math.round(100+65*Math.sin(now/700))}deg) saturate(2.1) contrast(1.15)`:'none';renderer.render(scene,camera);requestAnimationFrame(frame)}requestAnimationFrame(frame);
