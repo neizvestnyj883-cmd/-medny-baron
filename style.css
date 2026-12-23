@@ -9,3 +9,5 @@ html,body,#scene,#pad,#hud,#actions,#quick,#cross,#hint,#notice,#bagpanel,#trade
 #tradepanel{position:fixed;z-index:10;top:50%;left:50%;transform:translate(-50%,-50%);width:min(90vw,400px);max-height:80vh;overflow:auto;touch-action:pan-y;background:#17202bf5;border:1px solid #ffffff88;border-radius:14px;padding:14px}#tradepanel header{font-size:20px;display:flex;justify-content:space-between;align-items:center}#tradeitems{display:flex;flex-wrap:wrap;gap:6px}#tradepanel button{border:1px solid #ffffff99;border-radius:9px;background:#25323eea;color:white;padding:9px;font:600 15px system-ui}#tradepanel button:disabled{opacity:.5}
 
 #death{position:fixed;z-index:20;top:50%;left:50%;transform:translate(-50%,-50%);background:#17202bf5;border-radius:12px;padding:20px;text-align:center}#death button{padding:10px;border-radius:8px}#actions{max-width:52%}
+
+#bagitems{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}#bagitems button{aspect-ratio:1;min-width:0;padding:3px;border-radius:4px;font-size:18px;background:#34404b;border:2px solid #71808a}#bagitems button:disabled{opacity:.55}#bagitems button.selected{border-color:#e2bb4d}
