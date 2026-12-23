@@ -10,9 +10,10 @@ export function buildWorld(scene){
  function slab(x,z,w,d,c,y=.035){box(x,y,z,w,.06,d,c);paved.push({x,z,w,d});}
  // Four equal districts on a compact 180 x 180 play area. A narrow green seam
  // separates the districts; two independent, parallel streets never cross.
- box(0,-.25,0,180,.4,180,grass);
+ box(0,-.25,0,200,.4,200,grass);
  function roadSegment(x,z,w,d){slab(x,z,w,d,road,.045);for(const side of [-1,1])slab(x,z+side*(d/2+.8),w,1.1,walk,.04);for(let a=x-w/2+3;a<x+w/2-2;a+=7)slab(a,z,1.8,.12,0xc3b995,.08);}
- roadSegment(-47,-12,72,7); roadSegment(47,-12,72,7);
+ // One uninterrupted east-west arterial road connects the mall, district lanes and petrol station.
+ roadSegment(0,-12,166,7);
  function tree(x,z,s=1){
   const hit=solids.some(o=>Math.abs(x-o.x)<o.w/2+1.1*s&&Math.abs(z-o.z)<o.d/2+1.1*s)||paved.some(o=>Math.abs(x-o.x)<o.w/2+.7&&Math.abs(z-o.z)<o.d/2+.7);
   if(hit)return;box(x,1.1*s,z,.28*s,2.2*s,.28*s,wood,true);put(crown,x,3*s,z,1.65*s,1.8*s,1.65*s,0x506b3c);
@@ -89,7 +90,8 @@ export function buildWorld(scene){
   const labelTexture=new T.CanvasTexture(labelCanvas);labelTexture.colorSpace=T.SRGBColorSpace;
   const label=new T.Sprite(new T.SpriteMaterial({map:labelTexture,transparent:false,depthWrite:false}));
   label.position.set(b.x,3.45,-50.12);label.scale.set(4.2,1.05,1);scene.add(label);
-  targets.push({x:b.x,z:-51.3,type:b.type});
+  // Interaction points sit just outside each entrance so they remain reachable on mobile.
+  targets.push({x:b.x,z:-49.15,type:b.type});
  }
  // Parking apron with marked bays and parked cars, kept clear of the entrance.
  slab(-49,-31,47,18,0x777b78,.035);for(let i=0;i<8;i++){const px=-69+i*5.7;box(px,.075,-31, .12,.025,15,0xd1c7a8);if(i%2===1)parkingSpots.push({id:'mall-'+i,x:px+1.4,z:-30,kind:'mall'});if(i%2===0)car(px+1.4,-30,i%4===0?0x8b7770:0x69757a);}
@@ -110,8 +112,9 @@ export function buildWorld(scene){
  for(let row=0;row<2;row++)for(let i=0;i<8;i++)garage(18+i*7.2,-65+row*8);
  slab(44,-48,66,9,road,.035);for(let i=0;i<10;i++)parkingSpots.push({id:'gsk-'+i,x:18+i*5.7,z:-48,kind:'garage'});
  // Petrol station forecourt and canopy, separated from garage doors.
- slab(20,-25,27,24,0x777b78,.035);box(20,4,-25,20,.35,12,0xddd0ad);for(const a of [13,27])box(a,2,-25,.35,4,.35,iron);
- shop(20,-34,9,6,0x9a9d8b);
+ slab(20,-25,27,19,0x777b78,.035);box(20,4,-25,20,.35,12,0xddd0ad);for(const a of [13,27])box(a,2,-25,.35,4,.35,iron);
+ shop(20,-32.5,9,4,0x9a9d8b);
+ targets.push({x:20,z:-29.8,type:'store'});
  for(const a of [13,18,23]){box(a,.8,-22,1.1,1.6,1.1,0xb4b3a5,true);box(a,1.7,-22,.5,.15,.5,0x536d78);fuelSpots.push({id:'fuel-'+a,x:a,z:-18.5,kind:'fuel'});}
  // Open industrial dump: a few oversized roll-off containers, no perimeter fence.
  slab(62,-20,29,25,0x807b68,.035);
@@ -119,7 +122,7 @@ export function buildWorld(scene){
  skip(52,-27,0x58645e);skip(63,-27,0x6a6555);skip(74,-27,0x4f605b);skip(57,-13,0x68665a);
  for(let i=0;i<4;i++){const px=50+(i%2)*13,pz=-7+Math.floor(i/2)*5;box(px,.55,pz,3.5,1.1,2.4,0x756d58);}
  // Sparse scrub and hill boundary along the northern edge.
- for(let x=14;x<87;x+=12)hill(x,-86,.8+rnd()*.35,0x6d804e);
+ // Northern ridge is part of the map edge, not an obstacle inside the GSK district.
  for(const [a,b] of [[14,-42],[84,-43],[85,-70],[13,-75]])tree(a,b,.9);
 
  // QUADRANT 3: familiar apartment courtyard, garden, benches, a few garages and parking.
@@ -130,16 +133,18 @@ export function buildWorld(scene){
  for(let i=0;i<4;i++)garage(-20+i*4.2,45);
  for(const [a,b] of [[-75,44],[-28,70],[-77,77],[-23,29]])tree(a,b,.9);
  for(const [a,b] of [[-65,43],[-30,67],[-48,78]])bin(a,b,.28);
- // River boundary and grassy bank; water lies beyond the playable bank.
- slab(-48,87,84,12,0x426e78,.03);solids.push({x:-48,z:87,w:84,d:12});slab(-48,80,84,2,0x85805b,.07);
- for(let x=-88;x< -5;x+=5){slab(x,86+rnd()*2,2.5,.12,0x72939a,.09);if(rnd()>.45)tree(x,77,.75);}
+ // Southern map edge: a continuous river spans the full width of the world.
+ // The bank is walkable; the water itself is a solid boundary.
+ slab(0,93,196,10,0x426e78,.03);solids.push({x:0,z:93,w:196,d:10});
+ slab(0,87.2,196,2.2,0x85805b,.07);
+ for(let x=-96;x<=96;x+=5){slab(x,91.4+rnd()*1.2,2.5,.12,0x72939a,.09);}
 
  // QUADRANT 4: remote old private sector, fenced gardens, shed spawn and scrap buyer.
  function cottage(x,z,c){box(x,1.65,z,9,3.3,7,c,true);box(x,3.4,z,9.5,.3,7.5,0x6e5140);box(x,1.05,z-3.58,1.2,2.1,.15,wood);for(const dx of [-2.7,2.7])box(x+dx,1.8,z-3.58,1.3,1.2,.15,0x52646b);}
  cottage(20,25,0xb6a17f);cottage(43,25,0xa8967d);cottage(67,25,0xb5aa91);
  cottage(20,54,0xb0a080);cottage(46,54,0xa8967d);cottage(70,54,0xb5aa91);cottage(31,82,0xa8967d);
  // Each house gets its own fenced plot, with a deliberate gate gap at the front.
- fence(20,31,16,25);fence(43,31,16,25);fence(67,31,16,25);fence(20,60,16,25);fence(46,60,16,25);fence(70,60,16,25);fence(31,83,16,12);
+ fence(20,31,16,25);fence(43,31,16,25);fence(67,31,16,25);fence(20,60,16,25);fence(46,60,16,25);fence(70,60,16,25);
  garden(20,37);garden(45,37);garden(67,38);garden(23.5,66);garden(70,66);
  // Spawn shed and clear footpath from it to the private-sector lane.
  box(35,1.3,71.5,4,2.6,4,wood,true);box(35,2.7,71.5,4.4,.2,4.4,0x615849);path(35,58,35,68,.025);path(35,68,31.5,68,.025);path(31.5,68,31.5,75,.025);path(88,75,88,63,.025);path(88,63,84,63,.025);
@@ -148,13 +153,21 @@ export function buildWorld(scene){
  path(9.5,14,88,14,.025);path(9.5,14,9.5,75,.025);path(9.5,75,88,75,.025);path(88,14,88,63,.025);
  for(const [a,b] of [[12,22],[31,17],[57,17],[79,35],[12,51],[57,70],[79,70]])tree(a,b,.9);
  // No refuse bins in the private-house plots.
- // East edge opens into a broad, nearly endless-looking field.
- for(let x=85;x<91;x+=4)for(let z=8;z<89;z+=8){if(!paved.some(o=>Math.abs(x-o.x)<o.w/2+1.85&&Math.abs(z-o.z)<o.d/2+3.35)&&!solids.some(o=>Math.abs(x-o.x)<o.w/2+1.85&&Math.abs(z-o.z)<o.d/2+3.35)){put(crown,x,.05,z,3.5,1.1,6.5,0x71834d);fieldPlants.push({x,z,w:3.5,d:6.5});}}
- for(let x=10;x<88;x+=9){for(const z of [8,88]){if(rnd()>.45)tree(x,z,.8);}}
-
- // Hard map boundary and soft landscape transitions.
- for(let x=-90;x<=90;x+=12){hill(x,-94,.8,0x728451);}
- solids.push({x:-92,z:0,w:2,d:184},{x:92,z:0,w:2,d:184},{x:0,z:-96,w:184,d:2},{x:0,z:96,w:184,d:2});
+ // East edge opens into a broad field; the west edge has a separate meadow/woodland transition.
+ for(let z=-86;z<=86;z+=8){
+  for(const x of [92,-92]){
+   const w=4.2,d=5.8;
+   if(!paved.some(o=>Math.abs(x-o.x)<o.w/2+2.2&&Math.abs(z-o.z)<o.d/2+3)&&!solids.some(o=>Math.abs(x-o.x)<o.w/2+2.2&&Math.abs(z-o.z)<o.d/2+3)){
+    put(crown,x,.05,z,w,1.1,d,x>0?0x71834d:0x62764a);fieldPlants.push({x,z,w,d});
+   }
+  }
+ }
+ for(let z=-82;z<=82;z+=11){if(rnd()>.35){tree(-94,z,.75);tree(94,z,.75);}}
+ // North edge is a continuous rolling hill ridge. South is the river above.
+ for(let x=-96;x<=96;x+=10)hill(x,-93,.62+rnd()*.18,0x728451);
+ solids.push({x:0,z:-93,w:196,d:4});
+ // Four-sided world boundary, outside the visible landscape transitions.
+ solids.push({x:-101,z:0,w:2,d:204},{x:101,z:0,w:2,d:204},{x:0,z:-101,w:204,d:2},{x:0,z:101,w:204,d:2});
  // Ground cover only in genuinely free grass cells, never on lots, roads or paths.
  const gc=document.createElement('canvas');gc.width=64;gc.height=64;const g=gc.getContext('2d');
  for(let j=0;j<28;j++){const bx=12+rnd()*40,by=58+rnd()*5,h=12+rnd()*34,lean=(rnd()-.5)*25;g.fillStyle=['#536b38','#71844b','#829356','#627b40'][j%4];g.beginPath();g.moveTo(bx-2,by);g.quadraticCurveTo(bx+lean,by-h*.7,bx+lean,by-h);g.quadraticCurveTo(bx+2,by-h*.5,bx+2,by);g.fill();}
